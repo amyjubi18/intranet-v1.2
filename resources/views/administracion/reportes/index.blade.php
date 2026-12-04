@@ -170,15 +170,17 @@
                         <svg width="16" height="16" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3" /> <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1 1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
                         </svg> Plan de Mantenimiento
                     </button>
-                    <select id="areaGerenciaSelect" class="w-full px-3 py-3 font-semibold border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4">
-                        <option class="font-bold" value="">Reporte por Gerencia y Area</option>
-                        <option value="all">Todas las Gerencias</option>
-                        @foreach (\App\Models\Gerencia::with('area')->get() as $gerencia)
-                            <option value="{{ $gerencia->id }}">
-                                {{ $gerencia->gerencia }} ({{ $gerencia->area->area ?? 'N/A' }})
-                            </option>
-                        @endforeach
-                    </select>
+                    <div class="col-span-full sm:col-span-2 mb-2">
+                        <select id="areaGerenciaSelect" data-searchable="true" data-icon="🏢" data-all-label="Reporte por Gerencia y Area" data-placeholder="Reporte por Gerencia y Area" class="w-full px-3 py-3 font-semibold border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4">
+                            <option class="font-bold" value="">Reporte por Gerencia y Area</option>
+                            <option value="all">Todas las Gerencias</option>
+                            @foreach (\App\Models\Gerencia::with('area')->get() as $gerencia)
+                                <option value="{{ $gerencia->id }}">
+                                    {{ $gerencia->gerencia }} ({{ $gerencia->area->area ?? 'N/A' }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
             </div>
         </div>
@@ -206,7 +208,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4 mt-4">
                     <div>
                         <label class="block text-sm font-medium mb-2">Usuario</label>
-                        <select id="activityUser" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <select id="activityUser" data-searchable="true" data-icon="👤" data-all-label="Todos los usuarios" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
                             <option value="">Todos los usuarios</option>
                             @foreach($users ?? [] as $user)
                             <option value="{{ $user->id }}" {{ request('activity_user') == $user->id ? 'selected' : '' }}>{{ $user->name }}</option>
@@ -215,7 +217,7 @@
                     </div>
                     <div>
                         <label class="block text-sm font-medium mb-2">Acción</label>
-                        <select id="activityAction" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <select id="activityAction" data-searchable="true" data-icon="⚡" data-all-label="Todas las acciones" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
                             <option value="">Todas las acciones</option>
                             <option value="created" {{ request('activity_action') == 'created' ? 'selected' : '' }}>Registro</option>
                             <option value="updated" {{ request('activity_action') == 'updated' ? 'selected' : '' }}>Actualización</option>
@@ -787,6 +789,7 @@
                 window.open(url, '_blank');
                 // Reset select to default option after open
                 this.value = '';
+                window.syncSearchableSelect?.(this);
             });
         }
     });

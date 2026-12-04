@@ -13,7 +13,7 @@ class EstadoUsoController extends Controller
     {
         abort_if(Gate::denies('estado_uso_index'), 403);
 
-        $search = trim($request->get('search', ''));
+        $search = trim($request->get('busqueda', $request->get('search', '')));
         $sort = $request->get('sort', 'estado_del_uso');
         $direction = $request->get('direction', 'asc');
 
@@ -25,6 +25,12 @@ class EstadoUsoController extends Controller
         $query = DB::table('estado_del_usos')
             ->select('id', 'estado_del_uso');
 
+        if ($request->filled('estado_id')) {
+            $query->where('id', $request->estado_id);
+        } elseif ($request->filled('estado')) {
+            $query->where('id', $request->estado);
+        }
+
         if (!empty($search)) {
             $query->where('estado_del_uso', 'LIKE', '%' . $search . '%');
         }
@@ -32,11 +38,14 @@ class EstadoUsoController extends Controller
         $estado_del_usos = $query->orderBy($sort, $direction)
             ->paginate(15);
 
+        $all_estados = DB::table('estado_del_usos')->select('id', 'estado_del_uso')->orderBy('estado_del_uso', 'asc')->get();
+
         if ($request->wantsJson() || $request->is('api/*') || $request->ajax()) {
             return response()->json([
                 'status' => 200,
                 'data' => [
                     'estado_del_usos' => $estado_del_usos,
+                    'all_estados' => $all_estados,
                     'permissions' => [
                         'can_create' => Gate::allows('estado_uso_create'),
                         'can_edit' => Gate::allows('estado_uso_edit'),

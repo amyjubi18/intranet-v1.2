@@ -1,8 +1,12 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Swal from 'sweetalert2';
+import SearchableSelect from '../ui/SearchableSelect';
+import Pagination from '../ui/Pagination';
+import Modal from '../ui/Modal';
 
 export default function RolesManagement() {
     const [roles, setRoles] = useState([]);
+    const [allRoles, setAllRoles] = useState([]);
     const [availablePermissions, setAvailablePermissions] = useState([]);
     const [permissions, setPermissions] = useState({
         can_create: true,
@@ -19,6 +23,9 @@ export default function RolesManagement() {
 
     // Filtros y orden
     const [search, setSearch] = useState('');
+    const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+    const [roleFilter, setRoleFilter] = useState('');
+    const [permissionFilter, setPermissionFilter] = useState('');
     const [sort, setSort] = useState('name');
     const [direction, setDirection] = useState('asc');
 
@@ -42,6 +49,8 @@ export default function RolesManagement() {
         try {
             const params = new URLSearchParams({ page, sort, direction });
             if (search.trim()) params.append('search', search.trim());
+            if (roleFilter) params.append('role_id', roleFilter);
+            if (permissionFilter) params.append('permission_id', permissionFilter);
 
             const res = await fetch(`/api/gtic/roles?${params.toString()}`, {
                 headers: {
@@ -69,6 +78,9 @@ export default function RolesManagement() {
                 total: rolesPaginated.total || 0
             });
 
+            if (resData.all_roles) {
+                setAllRoles(resData.all_roles);
+            }
             if (resData.available_permissions) {
                 setAvailablePermissions(resData.available_permissions);
             }
@@ -81,10 +93,13 @@ export default function RolesManagement() {
         } finally {
             setLoading(false);
         }
-    }, [search, sort, direction]);
+    }, [search, roleFilter, permissionFilter, sort, direction]);
 
     useEffect(() => {
-        fetchRoles(1);
+        const timer = setTimeout(() => {
+            fetchRoles(1);
+        }, 250);
+        return () => clearTimeout(timer);
     }, [fetchRoles]);
 
     const toggleSort = () => {
@@ -250,64 +265,75 @@ export default function RolesManagement() {
         }
     };
 
+    // Opciones para Select Filtrable
+    const roleOptions = useMemo(() => {
+        const source = allRoles.length > 0 ? allRoles : roles;
+        return source.map(r => ({
+            id: r.id,
+            label: r.name,
+            badge: 'Rol'
+        }));
+    }, [allRoles, roles]);
+
+    const permissionOptions = useMemo(() => {
+        return (availablePermissions || []).map(p => ({
+            id: p.id,
+            label: p.name,
+            badge: 'Permiso'
+        }));
+    }, [availablePermissions]);
+
+    const activeFiltersCount = useMemo(() => {
+        let count = 0;
+        if (roleFilter) count++;
+        if (permissionFilter) count++;
+        return count;
+    }, [roleFilter, permissionFilter]);
+
+    const clearFilters = () => {
+        setSearch('');
+        setRoleFilter('');
+        setPermissionFilter('');
+    };
+
+    const hasActiveFilters = Boolean(search || activeFiltersCount > 0);
+
     return (
         <div className="w-full">
-            {/* Barra Superior de Filtros y Controles estilo Proveedores */}
-            <div className="sticky top-0 z-10 px-4 sm:px-6 mb-6">
+            {/* Barra Superior de Filtros y Controles (Estilo Impresoras) */}
+            <div className="sticky top-0 z-30 px-4 sm:px-6 mb-6">
                 <div className="p-6 bg-white border border-white/20 backdrop-blur-md rounded-2xl shadow-sm">
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                        <div className="flex flex-wrap items-center gap-4">
-                            {/* Buscador */}
-                            <div className="relative">
+                    <div className="flex flex-col gap-4">
+                        {/* Fila 1: Buscador Rápido + Botón Añadir Rol */}
+                        <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3.5 sm:gap-4 pb-4 border-b border-gray-100">
+                            <div className="relative flex-1 min-w-[260px] max-w-2xl">
+                                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                    🔍
+                                </span>
                                 <input
                                     type="text"
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="🔍 Buscar rol o permiso..."
-                                    className="w-64 px-4 py-2 text-sm bg-blue-100 border border-white/20 backdrop-blur-md rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                                    placeholder="Buscar rol o permiso..."
+                                    className="w-full pl-10 pr-10 py-2.5 bg-blue-100/70 border border-transparent rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all shadow-xs"
                                 />
                                 {search && (
                                     <button
                                         type="button"
                                         onClick={() => setSearch('')}
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 font-bold"
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 font-bold text-xs cursor-pointer"
+                                        title="Limpiar búsqueda"
                                     >
                                         ✕
                                     </button>
                                 )}
                             </div>
 
-                            {search && (
-                                <button
-                                    type="button"
-                                    onClick={() => setSearch('')}
-                                    className="inline-flex items-center gap-2 px-3 py-2 rounded-xl font-semibold transition-all bg-blue-900 text-white hover:bg-blue-800 active:translate-y-0.5 text-sm cursor-pointer"
-                                >
-                                    🗑️ Limpiar
-                                </button>
-                            )}
-
-                            {/* Selector de ordenamiento */}
-                            <div className="flex items-center gap-1 ml-2">
-                                <span className="text-xs text-gray-500">Ordenar por:</span>
-                                <button
-                                    type="button"
-                                    onClick={toggleSort}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-lg font-semibold bg-blue-100 text-blue-900 hover:bg-blue-200 transition-colors cursor-pointer"
-                                >
-                                    <span>Nombre</span>
-                                    <span>{direction === 'asc' ? '⬆️' : '⬇️'}</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Botón Añadir Rol */}
-                        <div className="flex items-center gap-3">
                             {permissions.can_create && (
                                 <button
                                     type="button"
                                     onClick={openCreateModal}
-                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 cursor-pointer ml-auto"
+                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 cursor-pointer shrink-0"
                                     style={{
                                         background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
                                         boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
@@ -317,6 +343,113 @@ export default function RolesManagement() {
                                     <span>Añadir Rol</span>
                                 </button>
                             )}
+                        </div>
+
+                        {/* Fila 2: Botón Filtros Avanzados + Limpiar + Ordenar + Badges */}
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 cursor-pointer"
+                                    style={{
+                                        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
+                                    }}
+                                >
+                                    <span>⚡ Filtros Avanzados</span>
+                                    {activeFiltersCount > 0 && (
+                                        <span className="w-5 h-5 rounded-full bg-blue-500 text-white text-xs font-bold flex items-center justify-center shadow-xs">
+                                            {activeFiltersCount}
+                                        </span>
+                                    )}
+                                    <svg
+                                        className={`w-3.5 h-3.5 transition-transform duration-300 transform ${showAdvancedFilters ? 'rotate-180' : 'rotate-0'}`}
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                </button>
+
+                                {hasActiveFilters && (
+                                    <button
+                                        type="button"
+                                        onClick={clearFilters}
+                                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 transition-colors cursor-pointer"
+                                    >
+                                        <span>✕</span>
+                                        <span>Limpiar Filtros ({activeFiltersCount + (search ? 1 : 0)})</span>
+                                    </button>
+                                )}
+
+                                <div className="flex items-center gap-1.5 ml-1 sm:ml-2">
+                                    <span className="text-xs text-slate-500 font-medium">Ordenar:</span>
+                                    <button
+                                        type="button"
+                                        onClick={toggleSort}
+                                        className="px-2.5 py-1.5 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-bold transition-all cursor-pointer"
+                                        title="Alternar orden A-Z / Z-A"
+                                    >
+                                        {direction === 'asc' ? 'A ➜ Z' : 'Z ➜ A'}
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Badges de filtros activos */}
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                                {roleFilter && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
+                                        <span>Rol: {roleOptions.find(r => String(r.id) === String(roleFilter))?.label || roleFilter}</span>
+                                        <button type="button" onClick={() => setRoleFilter('')} className="hover:text-red-600 font-bold ml-1 cursor-pointer">✕</button>
+                                    </span>
+                                )}
+                                {permissionFilter && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
+                                        <span>Permiso: {permissionOptions.find(p => String(p.id) === String(permissionFilter))?.label || permissionFilter}</span>
+                                        <button type="button" onClick={() => setPermissionFilter('')} className="hover:text-red-600 font-bold ml-1 cursor-pointer">✕</button>
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Fila 3: Cajón colapsable animado con CSS Grid */}
+                        <div
+                            className={`grid transition-all duration-500 ease-in-out ${
+                                showAdvancedFilters
+                                    ? 'grid-rows-[1fr] opacity-100 mt-1 visible'
+                                    : 'grid-rows-[0fr] opacity-0 invisible mt-0 pointer-events-none'
+                            }`}
+                        >
+                            <div className={`${showAdvancedFilters ? 'overflow-visible' : 'overflow-hidden'} transition-all duration-300`}>
+                                <div className="p-5 bg-gradient-to-br from-blue-50/70 to-slate-50/90 rounded-2xl border border-blue-100 shadow-md relative z-40 overflow-visible">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                            <SearchableSelect
+                                                label="Filtrar por Rol"
+                                                icon="👥"
+                                                options={roleOptions}
+                                                value={roleFilter}
+                                                onChange={(val) => setRoleFilter(val)}
+                                                placeholder="Todos los roles"
+                                                allLabel="Todos los roles"
+                                            />
+                                        </div>
+                                        <div>
+                                            <SearchableSelect
+                                                label="Filtrar por Permiso Asignado"
+                                                icon="🛡️"
+                                                options={permissionOptions}
+                                                value={permissionFilter}
+                                                onChange={(val) => setPermissionFilter(val)}
+                                                placeholder="Todos los permisos"
+                                                allLabel="Todos los permisos"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -426,88 +559,54 @@ export default function RolesManagement() {
                 )}
 
                 {/* Paginación */}
-                {pagination.last_page > 1 && (
-                    <div className="flex items-center justify-center gap-2 mt-8">
-                        <button
-                            type="button"
-                            onClick={() => fetchRoles(pagination.current_page - 1)}
-                            disabled={pagination.current_page <= 1}
-                            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                        >
-                            Anterior
-                        </button>
-                        <span className="text-xs font-bold text-blue-900 px-3">
-                            Página {pagination.current_page} de {pagination.last_page} ({pagination.total} roles)
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() => fetchRoles(pagination.current_page + 1)}
-                            disabled={pagination.current_page >= pagination.last_page}
-                            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                        >
-                            Siguiente
-                        </button>
-                    </div>
-                )}
+                <Pagination
+                    pagination={pagination}
+                    itemCount={roles.length}
+                    itemLabel="rol(es)"
+                    onPageChange={fetchRoles}
+                    loading={loading}
+                />
             </div>
 
-            {/* MODAL DE REGISTRO / EDICIÓN DE ROL (DISEÑO ORIGINAL EXACTO) */}
-            {showModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto animate-modal-backdrop">
-                    <div className="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl max-w-2xl w-full p-6 sm:p-8 border-2 border-blue-500/20 my-8 max-h-[92vh] overflow-y-auto animate-modal-expand">
-                        {/* Cabecera Flotante con Icono en Gradiente */}
-                        <div className="text-center mb-6 relative">
-                            <button
-                                type="button"
-                                onClick={() => setShowModal(false)}
-                                className="modal-close-btn absolute right-0 top-0"
-                                title="Cerrar modal"
-                            >
-                                ✕
-                            </button>
-
-                            <div
-                                className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg"
-                                style={{ background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)' }}
-                            >
-                                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
-                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                                    <path d="M9 12l2 2 4-4" />
-                                </svg>
-                            </div>
-                            <h2 className="text-2xl font-extrabold text-blue-900">
-                                {isEditing ? `Editar Rol: ${roleName}` : 'Configuración de Rol'}
-                            </h2>
-                            <p className="text-slate-500 text-xs mt-1">
-                                {isEditing ? 'Modifica el nombre y permisos del rol' : 'Define el nombre y los permisos para el nuevo rol'}
-                            </p>
-                        </div>
-
-                        <form onSubmit={handleSubmit} className="space-y-5">
+            {/* MODAL DE REGISTRO / EDICIÓN DE ROL (DISEÑO UNIFICADO) */}
+            <Modal
+                isOpen={showModal}
+                onClose={() => setShowModal(false)}
+                title={isEditing ? `Editar Rol: ${roleName}` : 'Registrar Rol'}
+                subtitle={isEditing ? 'Modifica el nombre y permisos del rol seleccionado' : 'Define el nombre y los permisos para el nuevo rol'}
+                maxWidth="max-w-2xl"
+                disabled={submitting}
+            >
+                        <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-5">
                             {/* Nombre del Rol */}
                             <div>
-                                <label className="block text-sm font-bold text-blue-950 mb-1">Nombre del Rol *</label>
+                                <label className="block text-xs font-bold text-blue-900 uppercase tracking-wide mb-1.5">
+                                    🛡️ Nombre del Rol <span className="text-red-500">*</span>
+                                </label>
                                 <input
                                     type="text"
                                     required
                                     placeholder="Ej: Gerente_OGH"
                                     value={roleName}
                                     onChange={(e) => setRoleName(e.target.value)}
-                                    className="w-full p-3 border border-slate-200 rounded-xl bg-white text-sm focus:outline-none focus:border-blue-900 focus:ring-2 focus:ring-blue-500/20"
+                                    className="w-full bg-[#f0f5ff] border border-blue-200/60 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
+                                    disabled={submitting}
                                 />
                                 <p className="text-[11px] text-slate-400 mt-1">Solo letras y guiones bajos (ej. Director_OGA)</p>
-                                {formErrors.name && <div className="text-red-500 text-xs mt-1">{formErrors.name[0]}</div>}
+                                {formErrors.name && <div className="text-red-500 text-xs mt-1 font-semibold">{formErrors.name[0]}</div>}
                             </div>
 
                             {/* Permisos del Rol */}
                             <div>
                                 <div className="flex items-center justify-between mb-2">
-                                    <label className="text-sm font-bold text-blue-950">Permisos del Rol *</label>
+                                    <label className="text-xs font-bold text-blue-900 uppercase tracking-wide">
+                                        🔑 Permisos del Rol <span className="text-red-500">*</span>
+                                    </label>
                                     <div className="flex items-center gap-2">
                                         <button
                                             type="button"
                                             onClick={handleApplyAllPermissions}
-                                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold text-blue-900 bg-blue-100 hover:bg-blue-200 transition-colors"
+                                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold text-blue-900 bg-blue-100 hover:bg-blue-200 transition-colors cursor-pointer"
                                         >
                                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
@@ -519,7 +618,7 @@ export default function RolesManagement() {
                                             <button
                                                 type="button"
                                                 onClick={handleClearPermissions}
-                                                className="text-xs text-slate-500 hover:text-red-600 transition-colors"
+                                                className="text-xs text-slate-500 hover:text-red-600 transition-colors cursor-pointer"
                                             >
                                                 Limpiar
                                             </button>
@@ -527,33 +626,34 @@ export default function RolesManagement() {
                                     </div>
                                 </div>
 
-                                {/* Selector interactivo original */}
-                                <div className="border-2 border-blue-500/20 rounded-2xl p-4 bg-blue-50/20">
-                                    <div className="flex gap-2 mb-3">
-                                        <select
-                                            value={selectedPermToAdd}
-                                            onChange={(e) => setSelectedPermToAdd(e.target.value)}
-                                            className="flex-1 p-2.5 text-xs rounded-xl border border-slate-200 bg-white text-blue-950 focus:outline-none focus:border-blue-900"
-                                        >
-                                            <option value="">Seleccionar permiso para agregar...</option>
-                                            {availablePermissions
-                                                .filter(p => !selectedPermissions.includes(Number(p.id)))
-                                                .map(p => (
-                                                    <option key={p.id} value={p.id}>{p.name}</option>
-                                                ))}
-                                        </select>
+                                {/* Selector interactivo con búsqueda */}
+                                <div className="border border-blue-200/70 rounded-2xl p-4 bg-blue-50/30">
+                                    <div className="flex gap-2 mb-3 items-center">
+                                        <div className="flex-1">
+                                            <SearchableSelect
+                                                placeholder="Seleccionar permiso para agregar..."
+                                                icon="🔑"
+                                                allLabel={null}
+                                                options={availablePermissions
+                                                    .filter(p => !selectedPermissions.includes(Number(p.id)))
+                                                    .map(p => ({ id: String(p.id), label: p.name, badge: 'Permiso' }))}
+                                                value={selectedPermToAdd}
+                                                onChange={(val) => setSelectedPermToAdd(String(val || ''))}
+                                                disabled={submitting}
+                                            />
+                                        </div>
                                         <button
                                             type="button"
                                             onClick={handleAddPermission}
-                                            disabled={!selectedPermToAdd}
-                                            className="px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-40"
+                                            disabled={!selectedPermToAdd || submitting}
+                                            className="px-4 py-2.5 bg-blue-900 hover:bg-blue-800 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-40 cursor-pointer shrink-0"
                                         >
                                             + Agregar
                                         </button>
                                     </div>
 
-                                    {/* Contenedor de permisos agregados con tags azules originales */}
-                                    <div className="flex flex-wrap gap-1.5 min-h-[90px] max-h-48 overflow-y-auto p-2 bg-white rounded-xl border border-slate-100">
+                                    {/* Contenedor de permisos agregados */}
+                                    <div className="flex flex-wrap gap-1.5 min-h-[90px] max-h-48 overflow-y-auto p-2.5 bg-white rounded-xl border border-slate-200/80">
                                         {selectedPermissions.length > 0 ? (
                                             selectedPermissions.map(pId => {
                                                 const permObj = availablePermissions.find(p => Number(p.id) === pId);
@@ -567,7 +667,7 @@ export default function RolesManagement() {
                                                         <button
                                                             type="button"
                                                             onClick={() => handleRemovePermission(pId)}
-                                                            className="text-blue-900 hover:text-red-600 font-bold ml-1"
+                                                            className="text-blue-900 hover:text-red-600 font-bold ml-1 cursor-pointer"
                                                         >
                                                             ✕
                                                         </button>
@@ -586,47 +686,44 @@ export default function RolesManagement() {
                                         </span>
                                     </div>
                                 </div>
-                                {formErrors.permissions && <div className="text-red-500 text-xs mt-1">{formErrors.permissions[0]}</div>}
+                                {formErrors.permissions && <div className="text-red-500 text-xs mt-1 font-semibold">{formErrors.permissions[0]}</div>}
                             </div>
 
-                            {/* Botones de Acción Originales */}
-                            <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-200">
+                            {/* Botones de acción */}
+                            <div className="flex items-center justify-between gap-4 pt-5 border-t border-slate-200 mt-6">
                                 <button
                                     type="button"
                                     onClick={() => setShowModal(false)}
-                                    className="btn-save inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-white transition-all duration-300 disabled:opacity-60 text-sm hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer shadow-md"
-                                    style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)'
-                                    }}
+                                    disabled={submitting}
+                                    className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
                                 >
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" className="mr-1 fill-white" viewBox="0 0 24 24">
-                                        <path d="M11 7.05V4a1 1 0 0 0-1-1 1 1 0 0 0-.7.29l-7 7a1 1 0 0 0 0 1.42l7 7A1 1 0 0 0 11 18v-3.1h.85a10.89 10.89 0 0 1 8.36 3.72 1 1 0 0 0 1.11.35A1 1 0 0 0 22 18c0-9.12-8.08-10.68-11-10.95zm.85 5.83a14.74 14.74 0 0 0-2 .13A1 1 0 0 0 9 14v1.59L4.42 11 9 6.41V8a1 1 0 0 0 1 1c.91 0 8.11.2 9.67 6.43a13.07 13.07 0 0 0-7.82-2.55z"></path>
-                                    </svg>
-                                    <span>Regresar</span>
+                                    Regresar
                                 </button>
 
                                 <button
                                     type="submit"
                                     disabled={submitting}
-                                    className="inline-flex items-center justify-center gap-2 px-8 py-3 rounded-xl font-bold text-white transition-all duration-300 disabled:opacity-60 text-sm hover:-translate-y-0.5"
+                                    className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white transition-all duration-300 shadow-md hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer flex items-center gap-2 disabled:opacity-50"
                                     style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 14px rgba(99, 102, 241, 0.35)'
+                                        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
                                     }}
                                 >
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mr-1">
-                                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-                                        <polyline points="17,21 17,13 7,13 7,21"/>
-                                        <polyline points="7,3 7,8 15,8"/>
-                                    </svg>
-                                    <span>{submitting ? 'Guardando...' : (isEditing ? 'Guardar Cambios' : 'Guardar Rol')}</span>
+                                    {submitting ? (
+                                        <>
+                                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                            <span>Guardando...</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <span>💾</span>
+                                            <span>{isEditing ? 'Actualizar' : 'Guardar'}</span>
+                                        </>
+                                    )}
                                 </button>
                             </div>
                         </form>
-                    </div>
-                </div>
-            )}
+            </Modal>
         </div>
     );
 }

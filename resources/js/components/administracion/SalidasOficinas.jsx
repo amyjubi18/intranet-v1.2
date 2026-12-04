@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom';
 import Swal from 'sweetalert2';
 import { downloadWithProgress } from '../../utils/downloadWithProgress';
+import Pagination from '../ui/Pagination';
 
 /**
  * Selector interactivo con autocompletado y diseño Tailwind
@@ -1516,53 +1517,13 @@ export default function SalidasOficinas() {
                 )}
 
                 {/* Paginación */}
-                {pagination.last_page > 1 && (
-                    <div className="mt-8">
-                        <div className="bg-white border border-white/20 backdrop-blur-md rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
-                            <span className="text-xs font-semibold text-slate-500">
-                                Mostrando {pagination.from || 0} - {pagination.to || 0} de {pagination.total || 0} registros (Página {pagination.current_page} de {pagination.last_page})
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                                <button
-                                    type="button"
-                                    disabled={pagination.current_page <= 1}
-                                    onClick={() => fetchSalidas(pagination.current_page - 1)}
-                                    className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-900 border border-blue-200 hover:bg-blue-100 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
-                                >
-                                    ◀ Anterior
-                                </button>
-                                {Array.from({ length: pagination.last_page }, (_, i) => i + 1)
-                                    .filter(p => p === 1 || p === pagination.last_page || Math.abs(p - pagination.current_page) <= 2)
-                                    .map((p, idx, arr) => (
-                                        <React.Fragment key={p}>
-                                            {idx > 0 && arr[idx - 1] !== p - 1 && (
-                                                <span className="px-1 text-xs text-slate-400">...</span>
-                                            )}
-                                            <button
-                                                type="button"
-                                                onClick={() => fetchSalidas(p)}
-                                                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                                                    pagination.current_page === p
-                                                        ? 'bg-blue-900 text-white shadow-sm'
-                                                        : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-                                                }`}
-                                            >
-                                                {p}
-                                            </button>
-                                        </React.Fragment>
-                                    ))}
-                                <button
-                                    type="button"
-                                    disabled={pagination.current_page >= pagination.last_page}
-                                    onClick={() => fetchSalidas(pagination.current_page + 1)}
-                                    className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-900 border border-blue-200 hover:bg-blue-100 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
-                                >
-                                    Siguiente ▶
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                )}
+                <Pagination
+                    pagination={pagination}
+                    itemCount={salidas.length}
+                    itemLabel="salida(s)"
+                    onPageChange={fetchSalidas}
+                    loading={loading}
+                />
             </div>
 
             {/* Modal de Registrar Salida de Oficina (Diseño moderno con degradado corporativo y SearchableSelect) */}

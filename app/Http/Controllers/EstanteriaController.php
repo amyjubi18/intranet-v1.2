@@ -27,12 +27,17 @@ class EstanteriaController extends Controller
 
         $query = Estanteria::query()->withCount('documentos');
 
+        if ($request->filled('estanteria_id')) {
+            $query->where('id', $request->estanteria_id);
+        }
+
         if ($search) {
             $query->where('nombre', 'LIKE', '%' . $search . '%');
         }
 
         $perPage = (int) $request->input('per_page', 15);
         $estanterias = $query->orderBy($sort, $direction)->paginate($perPage);
+        $all_estanterias = Estanteria::orderBy('nombre', 'asc')->get(['id', 'nombre']);
 
         if ($request->wantsJson() || $request->is('api/*')) {
             return response()->json([
@@ -40,6 +45,7 @@ class EstanteriaController extends Controller
                 'success' => true,
                 'data' => [
                     'estanterias' => $estanterias,
+                    'all_estanterias' => $all_estanterias,
                     'permissions' => [
                         'can_create' => auth()->user()?->can('estanterias_create') ?? false,
                         'can_edit' => auth()->user()?->can('estanterias_edit') ?? false,

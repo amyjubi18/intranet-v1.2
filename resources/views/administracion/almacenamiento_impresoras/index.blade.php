@@ -308,7 +308,7 @@
                     id="drawerAlmacenFilters"
                     class="grid transition-all duration-500 ease-in-out grid-rows-[0fr] opacity-0 invisible mt-0 pointer-events-none"
                 >
-                    <div class="min-h-0 overflow-hidden transition-all duration-300">
+                    <div id="drawerAlmacenFiltersInner" class="min-h-0 overflow-hidden transition-all duration-300">
                         <form method="GET" action="{{ route('administracion.almacenamiento_impresoras.index') }}">
                             @if(request('busqueda')) <input type="hidden" name="busqueda" value="{{ request('busqueda') }}"> @endif
                             <div class="p-5 bg-gradient-to-br from-blue-50/70 to-slate-50/90 rounded-2xl border border-blue-100 shadow-md relative z-40 overflow-visible space-y-4">
@@ -316,7 +316,7 @@
                                     <!-- Consumible -->
                                     <div>
                                         <label class="block text-xs font-semibold text-blue-900 mb-1.5">🖨️ Consumible</label>
-                                        <select name="cartucho_id" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
+                                        <select name="cartucho_id" data-searchable="true" data-icon="📦" data-all-label="Todos los consumibles" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
                                             <option value="">Todos los consumibles</option>
                                             @foreach($cartuchos as $cartucho)
                                                 <option value="{{ $cartucho->id }}" {{ request('cartucho_id') == $cartucho->id ? 'selected' : '' }}>
@@ -329,7 +329,7 @@
                                     <!-- Tipo de Consumible / Color -->
                                     <div>
                                         <label class="block text-xs font-semibold text-blue-900 mb-1.5">🎨 Tipo de Consumible</label>
-                                        <select name="colore_id" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
+                                        <select name="colore_id" data-searchable="true" data-icon="🎨" data-all-label="Todos los colores" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
                                             <option value="">Todos los colores</option>
                                             @foreach($colores as $color)
                                                 <option value="{{ $color->id }}" {{ request('colore_id') == $color->id ? 'selected' : '' }}>
@@ -342,7 +342,7 @@
                                     <!-- Impresora -->
                                     <div>
                                         <label class="block text-xs font-semibold text-blue-900 mb-1.5">🖨️ Impresora</label>
-                                        <select name="impresora_id" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
+                                        <select name="impresora_id" data-searchable="true" data-icon="🖨️" data-all-label="Todas las impresoras" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
                                             <option value="">Todas las impresoras</option>
                                             @foreach($impresoras as $impresora)
                                                 <option value="{{ $impresora->id }}" {{ request('impresora_id') == $impresora->id ? 'selected' : '' }}>
@@ -355,7 +355,7 @@
                                     <!-- Tipo de Impresora (Fabricante) -->
                                     <div>
                                         <label class="block text-xs font-semibold text-blue-900 mb-1.5">🏷️ Tipo de Impresora</label>
-                                        <select name="fabricante_id" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
+                                        <select name="fabricante_id" data-searchable="true" data-icon="🏷️" data-all-label="Todos los fabricantes" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
                                             <option value="">Todos los fabricantes</option>
                                             @foreach($fabricantes as $fab)
                                                 <option value="{{ $fab->id }}" {{ request('fabricante_id') == $fab->id ? 'selected' : '' }}>
@@ -368,7 +368,7 @@
                                     <!-- Proveedor -->
                                     <div>
                                         <label class="block text-xs font-semibold text-blue-900 mb-1.5">🏢 Proveedor</label>
-                                        <select name="proveedore_id" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
+                                        <select name="proveedore_id" data-searchable="true" data-icon="🏢" data-all-label="Todos los proveedores" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
                                             <option value="">Todos los proveedores</option>
                                             @foreach($proveedores as $prov)
                                                 <option value="{{ $prov->id }}" {{ request('proveedore_id') == $prov->id ? 'selected' : '' }}>
@@ -982,12 +982,12 @@
     {{-- Modal de Crear Almacenamiento (Estilo Inventario Oficinas) --}}
     <div
         id="modalCrearAlmacenamiento"
-        class="fixed inset-0 z-[99999999] hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-md animate-modal-backdrop"
+        class="fixed inset-0 z-[99999999] hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-md animate-modal-backdrop overflow-y-auto"
         style="display: none;"
         onclick="if(event.target === this) closeAlmacenCreate()"
     >
         <div
-            class="modal-content animate-modal-expand bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[92vh] overflow-y-auto"
+            class="modal-content animate-modal-expand bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl my-auto"
             onclick="event.stopPropagation()"
         >
             <div
@@ -1045,6 +1045,9 @@
                         <select
                             name="impresora_id"
                             id="create_almacen_impresora_id"
+                            data-searchable="true"
+                            data-icon="🖨️"
+                            data-placeholder="Seleccione Impresora..."
                             onchange="onAlmacenImpresoraChange(this.value, 'create_almacen_')"
                             class="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all border-white/20 cursor-pointer"
                             required
@@ -1065,6 +1068,9 @@
                         <select
                             name="cartucho_id"
                             id="create_almacen_cartucho_id"
+                            data-searchable="true"
+                            data-icon="📦"
+                            data-placeholder="Seleccione Consumible..."
                             onchange="onAlmacenCartuchoChange(this.value, 'create_almacen_')"
                             class="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all border-white/20 cursor-pointer"
                             required
@@ -1087,6 +1093,9 @@
                         <select
                             name="colore_id"
                             id="create_almacen_colore_id"
+                            data-searchable="true"
+                            data-icon="🎨"
+                            data-placeholder="Seleccione Color..."
                             class="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all border-white/20 cursor-pointer"
                             required
                         >
@@ -1104,6 +1113,9 @@
                         <select
                             name="fabricante_id"
                             id="create_almacen_fabricante_id"
+                            data-searchable="true"
+                            data-icon="🏷️"
+                            data-placeholder="Seleccione Fabricante..."
                             class="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all border-white/20 cursor-pointer"
                             required
                         >
@@ -1123,6 +1135,9 @@
                         <select
                             name="proveedore_id"
                             id="create_almacen_proveedore_id"
+                            data-searchable="true"
+                            data-icon="🏢"
+                            data-placeholder="Seleccione Proveedor..."
                             class="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all border-white/20 cursor-pointer"
                             required
                         >
@@ -1173,12 +1188,12 @@
     {{-- Modal de Editar Almacenamiento (Estilo Inventario Oficinas) --}}
     <div
         id="modalEditarAlmacenamiento"
-        class="fixed inset-0 z-[99999999] hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-md animate-modal-backdrop"
+        class="fixed inset-0 z-[99999999] hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-md animate-modal-backdrop overflow-y-auto"
         style="display: none;"
         onclick="if(event.target === this) closeAlmacenEdit()"
     >
         <div
-            class="modal-content animate-modal-expand bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[92vh] overflow-y-auto"
+            class="modal-content animate-modal-expand bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl my-auto"
             onclick="event.stopPropagation()"
         >
             <div
@@ -1237,6 +1252,9 @@
                         <select
                             name="impresora_id"
                             id="edit_almacen_impresora_id"
+                            data-searchable="true"
+                            data-icon="🖨️"
+                            data-placeholder="Seleccione Impresora..."
                             onchange="onAlmacenImpresoraChange(this.value, 'edit_almacen_')"
                             class="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all border-white/20 cursor-pointer"
                             required
@@ -1257,6 +1275,9 @@
                         <select
                             name="cartucho_id"
                             id="edit_almacen_cartucho_id"
+                            data-searchable="true"
+                            data-icon="📦"
+                            data-placeholder="Seleccione Consumible..."
                             onchange="onAlmacenCartuchoChange(this.value, 'edit_almacen_')"
                             class="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all border-white/20 cursor-pointer"
                             required
@@ -1279,6 +1300,9 @@
                         <select
                             name="colore_id"
                             id="edit_almacen_colore_id"
+                            data-searchable="true"
+                            data-icon="🎨"
+                            data-placeholder="Seleccione Color..."
                             class="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all border-white/20 cursor-pointer"
                             required
                         >
@@ -1296,6 +1320,9 @@
                         <select
                             name="fabricante_id"
                             id="edit_almacen_fabricante_id"
+                            data-searchable="true"
+                            data-icon="🏷️"
+                            data-placeholder="Seleccione Fabricante..."
                             class="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all border-white/20 cursor-pointer"
                             required
                         >
@@ -1315,6 +1342,9 @@
                         <select
                             name="proveedore_id"
                             id="edit_almacen_proveedore_id"
+                            data-searchable="true"
+                            data-icon="🏢"
+                            data-placeholder="Seleccione Proveedor..."
                             class="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all border-white/20 cursor-pointer"
                             required
                         >
@@ -1372,9 +1402,9 @@
             const colSel = document.getElementById(prefix + 'colore_id');
             const impSel = document.getElementById(prefix + 'impresora_id');
             const fabSel = document.getElementById(prefix + 'fabricante_id');
-            if (colSel && c.colore_id) colSel.value = c.colore_id;
-            if (impSel && c.impresora_id) impSel.value = c.impresora_id;
-            if (fabSel && c.fabricante_id) fabSel.value = c.fabricante_id;
+            if (colSel && c.colore_id) { colSel.value = c.colore_id; window.syncSearchableSelect?.(colSel); }
+            if (impSel && c.impresora_id) { impSel.value = c.impresora_id; window.syncSearchableSelect?.(impSel); }
+            if (fabSel && c.fabricante_id) { fabSel.value = c.fabricante_id; window.syncSearchableSelect?.(fabSel); }
         }
 
         function onAlmacenImpresoraChange(impresoraId, prefix) {
@@ -1392,6 +1422,7 @@
             if (impresoraId && !currentStillValid && cartSel.value) {
                 cartSel.value = '';
             }
+            window.syncSearchableSelect?.(cartSel);
         }
 
         function openAlmacenCreate() {
@@ -1401,6 +1432,9 @@
                 m.classList.add('flex');
                 m.style.display = 'flex';
                 document.body.style.overflow = 'hidden';
+                ['create_almacen_impresora_id', 'create_almacen_cartucho_id', 'create_almacen_colore_id', 'create_almacen_fabricante_id', 'create_almacen_proveedore_id'].forEach(id => {
+                    window.syncSearchableSelect?.('#' + id);
+                });
             }
         }
 
@@ -1427,12 +1461,16 @@
 
             const setVal = (id, val) => {
                 const el = document.getElementById(id);
-                if (el) el.value = val !== undefined && val !== null ? val : '';
+                if (el) {
+                    el.value = val !== undefined && val !== null ? val : '';
+                    window.syncSearchableSelect?.(el);
+                }
             };
 
             setVal('edit_almacen_fecha_ingreso', item.fecha_ingreso ? item.fecha_ingreso.split('T')[0] : '');
             setVal('edit_almacen_n_factura', item.n_factura);
             setVal('edit_almacen_impresora_id', item.impresora_id);
+            onAlmacenImpresoraChange(item.impresora_id, 'edit_almacen_');
             setVal('edit_almacen_cartucho_id', item.cartucho_id);
             setVal('edit_almacen_colore_id', item.colore_id);
             setVal('edit_almacen_fabricante_id', item.fabricante_id);
@@ -1457,6 +1495,7 @@
 
         function toggleAlmacenFilters() {
             const drawer = document.getElementById('drawerAlmacenFilters');
+            const inner = document.getElementById('drawerAlmacenFiltersInner');
             const arrow = document.getElementById('arrowAlmacenFilters');
             if (!drawer) return;
 
@@ -1464,10 +1503,12 @@
             if (isOpen) {
                 drawer.classList.remove('grid-rows-[1fr]', 'opacity-100', 'mt-3', 'visible');
                 drawer.classList.add('grid-rows-[0fr]', 'opacity-0', 'invisible', 'mt-0', 'pointer-events-none');
+                if (inner) { inner.classList.remove('overflow-visible'); inner.classList.add('overflow-hidden'); }
                 if (arrow) arrow.classList.remove('rotate-180');
             } else {
                 drawer.classList.remove('grid-rows-[0fr]', 'opacity-0', 'invisible', 'mt-0', 'pointer-events-none');
                 drawer.classList.add('grid-rows-[1fr]', 'opacity-100', 'mt-3', 'visible');
+                if (inner) { inner.classList.remove('overflow-hidden'); inner.classList.add('overflow-visible'); }
                 if (arrow) arrow.classList.add('rotate-180');
             }
         }

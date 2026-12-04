@@ -17,18 +17,44 @@ class PermissionController extends Controller
 
         abort_if(Gate::denies('permission_index'), 403);
 
-        $search = trim($request->get('search', ''));
+        $search = trim($request->get('search', '') ?: $request->get('busqueda', ''));
         $sort = $request->get('sort', 'name');
         $direction = $request->get('direction', 'asc');
 
-        // Validar dirección
+        // Validar dirección y ordenamiento
         $direction = in_array($direction, ['asc', 'desc']) ? $direction : 'asc';
+        $allowedSorts = ['id', 'name', 'created_at'];
+        $sort = in_array($sort, $allowedSorts) ? $sort : 'name';
 
-        $permissions = DB::table('permissions')
-            ->select('id', 'name')
-            ->where('name', 'LIKE', '%'.$search.'%')
-            ->orderBy($sort, $direction)
-            ->paginate(15);
+        $query = DB::table('permissions')
+            ->select('id', 'name');
+
+        if ($request->filled('permission_id')) {
+            $query->where('id', $request->permission_id);
+        }
+
+        if ($request->filled('module')) {
+            $module = trim($request->module);
+            $query->where('name', 'LIKE', $module . '_%');
+        }
+
+        if ($request->filled('role_id')) {
+            $roleId = $request->role_id;
+            $query->whereExists(function ($sub) use ($roleId) {
+                $sub->select(DB::raw(1))
+                    ->from('role_has_permissions')
+                    ->whereColumn('role_has_permissions.permission_id', 'permissions.id')
+                    ->where('role_has_permissions.role_id', $roleId);
+            });
+        }
+
+        if ($search) {
+            $query->where('name', 'LIKE', '%'.$search.'%');
+        }
+
+        $permissions = $query->orderBy($sort, $direction)->paginate(15);
+        $all_permissions = DB::table('permissions')->select('id', 'name')->orderBy('name', 'asc')->get();
+        $all_roles = DB::table('roles')->select('id', 'name')->orderBy('name', 'asc')->get();
 
         if ($request->wantsJson() || $request->is('api/*')) {
             return response()->json([
@@ -36,6 +62,8 @@ class PermissionController extends Controller
                 'success' => true,
                 'data' => [
                     'permissions' => $permissions,
+                    'all_permissions' => $all_permissions,
+                    'all_roles' => $all_roles,
                     'auth_permissions' => [
                         'can_create' => auth()->user()?->can('permission_create') ?? true,
                         'can_edit' => auth()->user()?->can('permission_edit') ?? true,

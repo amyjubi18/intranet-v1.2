@@ -11,6 +11,7 @@ use App\Exports\UsersExport;
 use Maatwebsite\Excel\Facades\Excel;
 use Exception;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Hash;
 
 use App\Models\Categoria;
 use Illuminate\Http\Request;
@@ -439,6 +440,80 @@ class DocsController extends Controller
                 ], 500);
             }
             return back()->withErrors(['error' => $e->getMessage()]);
+        }
+    }
+
+    public function destroyMultiple(Request $request)
+    {
+        abort_if(Gate::denies('documentos_destroy'), 403);
+
+        $request->validate([
+            'ids' => 'required',
+            'password' => 'required|string',
+        ]);
+
+        if (!Hash::check($request->password, auth()->user()->password)) {
+            return response()->json(['success' => false, 'message' => 'La contraseña ingresada es incorrecta.'], 422);
+        }
+
+        $ids = is_array($request->ids) ? $request->ids : json_decode($request->ids, true);
+        if (!is_array($ids) || count($ids) === 0) {
+            return response()->json(['success' => false, 'message' => 'No se seleccionaron documentos para eliminar.'], 422);
+        }
+
+        DB::beginTransaction();
+        try {
+            $documentos = Documento::whereIn('id', $ids)->with('archivos')->get();
+            $count = count($documentos);
+            foreach ($documentos as $doc) {
+                foreach ($doc->archivos as $archivo) {
+                    if ($archivo->ruta && file_exists(public_path('archivos/' . $archivo->ruta))) {
+                        @unlink(public_path('archivos/' . $archivo->ruta));
+                    }
+                    $archivo->delete();
+                }
+                $doc->delete();
+            }
+            DB::commit();
+
+            return response()->json(['success' => true, 'message' => "Se eliminaron {$count} documentos correctamente."]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['success' => false, 'message' => 'Error al eliminar documentos: ' . $e->getMessage()], 500);
+        }
+    }
+
+    public function destroyAll(Request $request)
+    {
+        abort_if(Gate::denies('documentos_destroy'), 403);
+
+        $request->validate([
+            'password' => 'required|string',
+        ]);
+
+        if (!Hash::check($request->password, auth()->user()->password)) {
+            return response()->json(['success' => false, 'message' => 'La contraseña ingresada es incorrecta.'], 422);
+        }
+
+        DB::beginTransaction();
+        try {
+            $documentos = Documento::with('archivos')->get();
+            $count = count($documentos);
+            foreach ($documentos as $doc) {
+                foreach ($doc->archivos as $archivo) {
+                    if ($archivo->ruta && file_exists(public_path('archivos/' . $archivo->ruta))) {
+                        @unlink(public_path('archivos/' . $archivo->ruta));
+                    }
+                    $archivo->delete();
+                }
+                $doc->delete();
+            }
+            DB::commit();
+
+            return response()->json(['success' => true, 'message' => "Se eliminaron todos los documentos ({$count}) correctamente."]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['success' => false, 'message' => 'Error al eliminar todos los documentos: ' . $e->getMessage()], 500);
         }
     }
 

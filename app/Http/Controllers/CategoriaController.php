@@ -23,12 +23,17 @@ class CategoriaController extends Controller
 
         $query = Categoria::query();
 
+        if ($request->filled('categoria_id')) {
+            $query->where('id', $request->categoria_id);
+        }
+
         if ($search) {
             $query->where('name', 'LIKE', '%' . $search . '%');
         }
 
         $perPage = (int) $request->input('per_page', 15);
         $categorias = $query->orderBy($sort, $direction)->paginate($perPage);
+        $all_categorias = Categoria::orderBy('name', 'asc')->get(['id', 'name']);
 
         if ($request->wantsJson() || $request->is('api/*')) {
             return response()->json([
@@ -36,6 +41,7 @@ class CategoriaController extends Controller
                 'success' => true,
                 'data' => [
                     'categorias' => $categorias,
+                    'all_categorias' => $all_categorias,
                     'permissions' => [
                         'can_create' => auth()->user()?->can('categorias_create') ?? false,
                         'can_edit' => auth()->user()?->can('categorias_edit') ?? false,

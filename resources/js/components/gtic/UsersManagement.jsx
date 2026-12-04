@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Swal from 'sweetalert2';
+import SearchableSelect from '../ui/SearchableSelect';
+import Pagination from '../ui/Pagination';
+import Modal from '../ui/Modal';
 
 const DEPARTAMENTOS_LIST = [
     'GTIC',
@@ -631,52 +634,44 @@ export default function UsersManagement() {
                                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
                                         {/* Rol */}
                                         <div>
-                                            <label className="block text-xs font-bold text-blue-900 mb-1">
-                                                🛡️ Rol
-                                            </label>
-                                            <select
+                                            <SearchableSelect
+                                                label="Rol"
+                                                icon="🛡️"
+                                                options={(roles || []).map(r => ({ id: r.id, label: r.name }))}
                                                 value={filterRol}
-                                                onChange={(e) => setFilterRol(e.target.value)}
-                                                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600 shadow-xs"
-                                            >
-                                                <option value="">Todos los roles</option>
-                                                {(roles || []).map(r => (
-                                                    <option key={r.id} value={r.id}>{r.name}</option>
-                                                ))}
-                                            </select>
+                                                onChange={(val) => setFilterRol(val)}
+                                                placeholder="Todos los roles"
+                                                allLabel="Todos los roles"
+                                            />
                                         </div>
 
                                         {/* Departamento */}
                                         <div>
-                                            <label className="block text-xs font-bold text-blue-900 mb-1">
-                                                🏢 Departamento
-                                            </label>
-                                            <select
+                                            <SearchableSelect
+                                                label="Departamento"
+                                                icon="🏢"
+                                                options={(departamentos || []).map(dep => ({ id: dep, label: dep }))}
                                                 value={filterDepartamento}
-                                                onChange={(e) => setFilterDepartamento(e.target.value)}
-                                                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600 shadow-xs"
-                                            >
-                                                <option value="">Todos los departamentos</option>
-                                                {(departamentos || []).map((dep, idx) => (
-                                                    <option key={idx} value={dep}>{dep}</option>
-                                                ))}
-                                            </select>
+                                                onChange={(val) => setFilterDepartamento(val)}
+                                                placeholder="Todos los departamentos"
+                                                allLabel="Todos los departamentos"
+                                            />
                                         </div>
 
                                         {/* Estado */}
                                         <div>
-                                            <label className="block text-xs font-bold text-blue-900 mb-1">
-                                                ⚡ Estado
-                                            </label>
-                                            <select
+                                            <SearchableSelect
+                                                label="Estado"
+                                                icon="⚡"
+                                                options={[
+                                                    { id: '1', label: 'Activo', badge: 'Activo', badgeClass: 'bg-emerald-50 text-emerald-700' },
+                                                    { id: '0', label: 'Inactivo', badge: 'Inactivo', badgeClass: 'bg-red-50 text-red-700' }
+                                                ]}
                                                 value={filterStatus}
-                                                onChange={(e) => setFilterStatus(e.target.value)}
-                                                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600 shadow-xs"
-                                            >
-                                                <option value="">Todos los estados</option>
-                                                <option value="1">Activo</option>
-                                                <option value="0">Inactivo</option>
-                                            </select>
+                                                onChange={(val) => setFilterStatus(val)}
+                                                placeholder="Todos los estados"
+                                                allLabel="Todos los estados"
+                                            />
                                         </div>
 
                                         {/* Cédula */}
@@ -865,7 +860,7 @@ export default function UsersManagement() {
                                     <button
                                         type="button"
                                         onClick={() => openDetailModal(u)}
-                                        className="flex-1 min-w-0 py-1.5 px-2 text-[11px] font-bold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                                        className="flex-1 min-w-0 py-1.5 px-2 text-[11px] font-bold rounded-xl bg-slate-300 hover:bg-slate-200 text-slate-700 transition-colors flex items-center justify-center gap-1 cursor-pointer"
                                         title="Ver Detalles"
                                     >
                                         <span>👁️</span>
@@ -902,58 +897,26 @@ export default function UsersManagement() {
                 )}
 
                 {/* Paginación */}
-                {pagination.last_page > 1 && (
-                    <div className="flex items-center justify-center gap-2 mt-6">
-                        <button
-                            type="button"
-                            onClick={() => fetchUsers(pagination.current_page - 1)}
-                            disabled={pagination.current_page <= 1}
-                            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                        >
-                            Anterior
-                        </button>
-                        <span className="text-xs font-bold text-blue-900 px-3">
-                            Página {pagination.current_page} de {pagination.last_page} ({pagination.total} usuarios)
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() => fetchUsers(pagination.current_page + 1)}
-                            disabled={pagination.current_page >= pagination.last_page}
-                            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                        >
-                            Siguiente
-                        </button>
-                    </div>
-                )}
+                <Pagination
+                    pagination={pagination}
+                    itemCount={users.length}
+                    itemLabel="usuario(s)"
+                    onPageChange={fetchUsers}
+                    loading={loading}
+                    className="mt-6"
+                />
             </div>
 
-            {/* MODAL REGISTRO DE USUARIO (CON DISEÑO ORIGINAL Y BOTONES EXACTOS) */}
-            {showCreateModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto animate-modal-backdrop">
-                    <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl max-w-4xl w-full p-6 sm:p-8 border border-white/40 my-8 max-h-[92vh] overflow-y-auto animate-modal-expand">
-                        <div className="flex items-center justify-between pb-3 mb-6 border-b border-gray-200">
-                            <div>
-                                <h2 className="text-xl font-bold text-blue-900 flex items-center gap-2">
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                                        <circle cx="9" cy="7" r="4"/>
-                                        <path d="M19 8v6m3-3h-6"/>
-                                    </svg>
-                                    Registro de Usuario
-                                </h2>
-                                <p className="text-xs text-slate-500 mt-0.5">Crear nueva cuenta de usuario en el sistema</p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setShowCreateModal(false)}
-                                className="modal-close-btn"
-                                title="Cerrar modal"
-                            >
-                                ✕
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleCreateUser} className="space-y-6">
+            {/* MODAL REGISTRO DE USUARIO (DISEÑO UNIFICADO) */}
+            <Modal
+                isOpen={showCreateModal}
+                onClose={() => setShowCreateModal(false)}
+                title="Registrar Usuario"
+                subtitle="Crear nueva cuenta de usuario en el sistema"
+                maxWidth="max-w-4xl"
+                disabled={submitting}
+            >
+                        <form onSubmit={handleCreateUser} className="p-6 sm:p-8 space-y-6">
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                                 {/* Columna Izquierda */}
                                 <div className="space-y-6">
@@ -1229,36 +1192,34 @@ export default function UsersManagement() {
 
                                         {/* Rol */}
                                         <div className="mb-4">
-                                            <label className="block font-semibold mb-1 text-sm text-blue-900">Rol *</label>
-                                            <select
+                                            <SearchableSelect
+                                                label="Rol"
+                                                icon="🛡️"
                                                 required
+                                                allLabel={null}
+                                                placeholder="Seleccione el rol..."
+                                                options={(roles || []).map(r => ({ id: r.name, label: r.name, badge: 'Rol' }))}
                                                 value={formData.roles}
-                                                onChange={(e) => setFormData({ ...formData, roles: e.target.value })}
-                                                className="w-full p-2.5 border border-slate-200 rounded-xl bg-white/90 text-sm focus:outline-none focus:border-blue-900 focus:ring-2 focus:ring-blue-500/20"
-                                            >
-                                                <option value="">Seleccione el rol</option>
-                                                {roles.map(r => (
-                                                    <option key={r.id} value={r.name}>{r.name}</option>
-                                                ))}
-                                            </select>
-                                            {formErrors.roles && <div className="text-red-500 text-xs mt-1">{formErrors.roles[0]}</div>}
+                                                onChange={(val) => setFormData({ ...formData, roles: val })}
+                                                error={formErrors.roles ? formErrors.roles[0] : null}
+                                                disabled={submitting}
+                                            />
                                         </div>
 
                                         {/* Departamento */}
                                         <div className="mb-4">
-                                            <label className="block font-semibold mb-1 text-sm text-blue-900">Departamento *</label>
-                                            <select
+                                            <SearchableSelect
+                                                label="Departamento"
+                                                icon="🏢"
                                                 required
+                                                allLabel={null}
+                                                placeholder="Seleccione el departamento..."
+                                                options={(departamentos || []).map(dep => ({ id: dep, label: dep }))}
                                                 value={formData.departamento}
-                                                onChange={(e) => setFormData({ ...formData, departamento: e.target.value })}
-                                                className="w-full p-2.5 border border-slate-200 rounded-xl bg-white/90 text-sm focus:outline-none focus:border-blue-900 focus:ring-2 focus:ring-blue-500/20"
-                                            >
-                                                <option value="">Seleccione el departamento</option>
-                                                {departamentos.map((dep, idx) => (
-                                                    <option key={idx} value={dep}>{dep}</option>
-                                                ))}
-                                            </select>
-                                            {formErrors.departamento && <div className="text-red-500 text-xs mt-1">{formErrors.departamento[0]}</div>}
+                                                onChange={(val) => setFormData({ ...formData, departamento: val })}
+                                                error={formErrors.departamento ? formErrors.departamento[0] : null}
+                                                disabled={submitting}
+                                            />
                                         </div>
 
                                         {/* Estado del Usuario con Switch Original */}
@@ -1290,73 +1251,52 @@ export default function UsersManagement() {
                                 </div>
                             </div>
 
-                            {/* Botones de Acción Inferiores Originales */}
-                            <div className="flex justify-end items-center gap-4 mt-8 pt-6 border-t border-gray-200">
-                                {/* Botón Regresar (Diseño exacto de create de bienes_publicos) */}
+                            {/* Botones de Acción */}
+                            <div className="flex items-center justify-between gap-4 pt-5 border-t border-slate-200 mt-6">
                                 <button
                                     type="button"
                                     onClick={() => setShowCreateModal(false)}
-                                    className="btn-save inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-bold text-white transition-all duration-300 disabled:opacity-60 text-sm hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer shadow-md"
-                                    style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)'
-                                    }}
+                                    disabled={submitting}
+                                    className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
                                 >
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" className="mr-1 fill-white" viewBox="0 0 24 24">
-                                        <path d="M11 7.05V4a1 1 0 0 0-1-1 1 1 0 0 0-.7.29l-7 7a1 1 0 0 0 0 1.42l7 7A1 1 0 0 0 11 18v-3.1h.85a10.89 10.89 0 0 1 8.36 3.72 1 1 0 0 0 1.11.35A1 1 0 0 0 22 18c0-9.12-8.08-10.68-11-10.95zm.85 5.83a14.74 14.74 0 0 0-2 .13A1 1 0 0 0 9 14v1.59L4.42 11 9 6.41V8a1 1 0 0 0 1 1c.91 0 8.11.2 9.67 6.43a13.07 13.07 0 0 0-7.82-2.55z"></path>
-                                    </svg>
-                                    <span>Regresar</span>
+                                    Regresar
                                 </button>
 
-                                {/* Botón Guardar Registro Original (.btn-save con degradado) */}
                                 <button
                                     type="submit"
                                     disabled={submitting}
-                                    className="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-xl font-bold text-white transition-all duration-300 disabled:opacity-60 text-sm hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer"
+                                    className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white transition-all duration-300 shadow-md hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer flex items-center gap-2 disabled:opacity-50"
                                     style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 14px rgba(99, 102, 241, 0.35)'
+                                        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
                                     }}
                                 >
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mr-1">
-                                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-                                        <polyline points="17,21 17,13 7,13 7,21"/>
-                                        <polyline points="7,3 7,8 15,8"/>
-                                    </svg>
-                                    <span>{submitting ? 'Guardando...' : 'Guardar Registro'}</span>
+                                    {submitting ? (
+                                        <>
+                                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                            <span>Guardando...</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <span>💾</span>
+                                            <span>Guardar Usuario</span>
+                                        </>
+                                    )}
                                 </button>
                             </div>
                         </form>
-                    </div>
-                </div>
-            )}
+            </Modal>
 
-            {/* MODAL EDITAR USUARIO (CON EL MISMO DISEÑO Y BOTONES ORIGINALES) */}
-            {showEditModal && selectedUser && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto animate-modal-backdrop">
-                    <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl max-w-4xl w-full p-6 sm:p-8 border border-white/40 my-8 max-h-[92vh] overflow-y-auto animate-modal-expand">
-                        <div className="flex items-center justify-between pb-3 mb-6 border-b border-gray-200">
-                            <div>
-                                <h2 className="text-xl font-bold text-blue-900 flex items-center gap-2">
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                                    </svg>
-                                    Editar Usuario: {selectedUser.name}
-                                </h2>
-                                <p className="text-xs text-slate-500 mt-0.5">Modificar cuenta de usuario del sistema</p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setShowEditModal(false)}
-                                className="modal-close-btn"
-                                title="Cerrar modal"
-                            >
-                                ✕
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleUpdateUser} className="space-y-6">
+            {/* MODAL EDITAR USUARIO (DISEÑO UNIFICADO) */}
+            <Modal
+                isOpen={showEditModal && Boolean(selectedUser)}
+                onClose={() => setShowEditModal(false)}
+                title={`Editar Usuario: ${selectedUser?.name || ''}`}
+                subtitle="Modificar cuenta de usuario del sistema"
+                maxWidth="max-w-4xl"
+                disabled={submitting}
+            >
+                        <form onSubmit={handleUpdateUser} className="p-6 sm:p-8 space-y-6">
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                                 {/* Columna Izquierda */}
                                 <div className="space-y-6">
@@ -1613,35 +1553,33 @@ export default function UsersManagement() {
                                         </h3>
 
                                         <div className="mb-4">
-                                            <label className="block font-semibold mb-1 text-sm text-blue-900">Rol *</label>
-                                            <select
+                                            <SearchableSelect
+                                                label="Rol"
+                                                icon="🛡️"
                                                 required
+                                                allLabel={null}
+                                                placeholder="Seleccione el rol..."
+                                                options={(roles || []).map(r => ({ id: r.name, label: r.name, badge: 'Rol' }))}
                                                 value={formData.roles}
-                                                onChange={(e) => setFormData({ ...formData, roles: e.target.value })}
-                                                className="w-full p-2.5 border border-slate-200 rounded-xl bg-white/90 text-sm focus:outline-none focus:border-blue-900 focus:ring-2 focus:ring-blue-500/20"
-                                            >
-                                                <option value="">Seleccione el rol</option>
-                                                {roles.map(r => (
-                                                    <option key={r.id} value={r.name}>{r.name}</option>
-                                                ))}
-                                            </select>
-                                            {formErrors.roles && <div className="text-red-500 text-xs mt-1">{formErrors.roles[0]}</div>}
+                                                onChange={(val) => setFormData({ ...formData, roles: val })}
+                                                error={formErrors.roles ? formErrors.roles[0] : null}
+                                                disabled={submitting}
+                                            />
                                         </div>
 
                                         <div className="mb-4">
-                                            <label className="block font-semibold mb-1 text-sm text-blue-900">Departamento *</label>
-                                            <select
+                                            <SearchableSelect
+                                                label="Departamento"
+                                                icon="🏢"
                                                 required
+                                                allLabel={null}
+                                                placeholder="Seleccione el departamento..."
+                                                options={(departamentos || []).map(dep => ({ id: dep, label: dep }))}
                                                 value={formData.departamento}
-                                                onChange={(e) => setFormData({ ...formData, departamento: e.target.value })}
-                                                className="w-full p-2.5 border border-slate-200 rounded-xl bg-white/90 text-sm focus:outline-none focus:border-blue-900 focus:ring-2 focus:ring-blue-500/20"
-                                            >
-                                                <option value="">Seleccione el departamento</option>
-                                                {departamentos.map((dep, idx) => (
-                                                    <option key={idx} value={dep}>{dep}</option>
-                                                ))}
-                                            </select>
-                                            {formErrors.departamento && <div className="text-red-500 text-xs mt-1">{formErrors.departamento[0]}</div>}
+                                                onChange={(val) => setFormData({ ...formData, departamento: val })}
+                                                error={formErrors.departamento ? formErrors.departamento[0] : null}
+                                                disabled={submitting}
+                                            />
                                         </div>
 
                                         <div>
@@ -1672,44 +1610,41 @@ export default function UsersManagement() {
                                 </div>
                             </div>
 
-                            {/* Botones de Acción Inferiores Originales */}
-                            <div className="flex justify-end items-center gap-4 mt-8 pt-6 border-t border-gray-200">
+                            {/* Botones de Acción */}
+                            <div className="flex items-center justify-between gap-4 pt-5 border-t border-slate-200 mt-6">
                                 <button
                                     type="button"
                                     onClick={() => setShowEditModal(false)}
-                                    className="btn-save inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-bold text-white transition-all duration-300 disabled:opacity-60 text-sm hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer shadow-md"
-                                    style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)'
-                                    }}
+                                    disabled={submitting}
+                                    className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
                                 >
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" className="mr-1 fill-white" viewBox="0 0 24 24">
-                                        <path d="M11 7.05V4a1 1 0 0 0-1-1 1 1 0 0 0-.7.29l-7 7a1 1 0 0 0 0 1.42l7 7A1 1 0 0 0 11 18v-3.1h.85a10.89 10.89 0 0 1 8.36 3.72 1 1 0 0 0 1.11.35A1 1 0 0 0 22 18c0-9.12-8.08-10.68-11-10.95zm.85 5.83a14.74 14.74 0 0 0-2 .13A1 1 0 0 0 9 14v1.59L4.42 11 9 6.41V8a1 1 0 0 0 1 1c.91 0 8.11.2 9.67 6.43a13.07 13.07 0 0 0-7.82-2.55z"></path>
-                                    </svg>
-                                    <span>Regresar</span>
+                                    Regresar
                                 </button>
 
                                 <button
                                     type="submit"
                                     disabled={submitting}
-                                    className="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-xl font-bold text-white transition-all duration-300 disabled:opacity-60 text-sm hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer"
+                                    className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white transition-all duration-300 shadow-md hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer flex items-center gap-2 disabled:opacity-50"
                                     style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 14px rgba(99, 102, 241, 0.35)'
+                                        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
                                     }}
                                 >
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mr-1">
-                                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-                                        <polyline points="17,21 17,13 7,13 7,21"/>
-                                        <polyline points="7,3 7,8 15,8"/>
-                                    </svg>
-                                    <span>{submitting ? 'Guardando...' : 'Guardar Cambios'}</span>
+                                    {submitting ? (
+                                        <>
+                                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                            <span>Actualizando...</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <span>💾</span>
+                                            <span>Actualizar Usuario</span>
+                                        </>
+                                    )}
                                 </button>
                             </div>
                         </form>
-                    </div>
-                </div>
-            )}
+            </Modal>
 
             {/* MODAL VER DETALLES (REACT) */}
             {showDetailModal && selectedUser && (

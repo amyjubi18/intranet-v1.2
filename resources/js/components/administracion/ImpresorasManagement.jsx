@@ -605,9 +605,10 @@ export default function ImpresorasManagement() {
                                             <div className="w-24 h-24 rounded-2xl bg-slate-50 flex items-center justify-center border border-slate-200 overflow-hidden shadow-xs">
                                                 {item.imagen ? (
                                                     <img
+
                                                         src={`/storage/${item.imagen}`}
                                                         alt={item.impresora}
-                                                        className="w-24 h-24 object-cover"
+                                                        className="w-24 h-24 object-cover bg-gradient-to-br from-blue-500/20 to-purple-500/20"
                                                         onError={(e) => {
                                                             e.target.style.display = 'none';
                                                             e.target.parentElement.innerHTML = '<span class="text-3xl">🖨️</span>';
@@ -827,7 +828,7 @@ export default function ImpresorasManagement() {
                                                 <img
                                                     src={imagePreview}
                                                     alt="Vista previa"
-                                                    className="max-h-32 object-contain rounded-xl shadow-xs"
+                                                    className="max-h-32 object-contain rounded-xl shadow-xs bg-gradient-to-br from-blue-500/20 to-purple-500/20"
                                                 />
                                                 <button
                                                     type="button"

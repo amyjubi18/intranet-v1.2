@@ -42,8 +42,17 @@ class DashboardController extends Controller
      */
     public function birthdays()
     {
-        // Obtener cumpleañeros ordenados por cercanía
-        $upcomingUsers = User::getUpcomingBirthdays(8);
+        // Obtener cumpleañeros ÚNICAMENTE del mes actual ordenados por día
+        $upcomingUsers = User::whereNotNull('fecha_nacimiento')
+            ->where(function($q) {
+                $q->where('is_active', true)->orWhereNull('is_active');
+            })
+            ->whereMonth('fecha_nacimiento', now()->month)
+            ->get()
+            ->sortBy(function($user) {
+                return (int) $user->fecha_nacimiento->day;
+            })
+            ->values();
 
         // Formatear cumpleañeros
         $formattedBirthdays = $upcomingUsers->map(function($user) {

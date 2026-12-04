@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Swal from 'sweetalert2';
+import Pagination from '../ui/Pagination';
+import SearchableSelect from '../ui/SearchableSelect';
+import Modal from '../ui/Modal';
 
 export default function DocumentosManagement() {
     // Datos principales
@@ -39,6 +42,9 @@ export default function DocumentosManagement() {
         can_edit: true,
         can_destroy: true
     });
+
+    // Selección múltiple
+    const [selectedIds, setSelectedIds] = useState([]);
 
     // Modales de Documentos
     const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -609,6 +615,160 @@ export default function DocumentosManagement() {
         }
     };
 
+    const handleToggleSelect = (id) => {
+        setSelectedIds(prev => prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]);
+    };
+
+    const handleToggleSelectAll = () => {
+        if (selectedIds.length === documentos.length && documentos.length > 0) {
+            setSelectedIds([]);
+        } else {
+            setSelectedIds(documentos.map(d => d.id));
+        }
+    };
+
+    // Eliminar Documentos Seleccionados con contraseña
+    const handleDeleteSelected = async () => {
+        if (selectedIds.length === 0) return;
+
+        const { value: password } = await Swal.fire({
+            title: `¿Eliminar ${selectedIds.length} documento(s) seleccionado(s)?`,
+            text: 'Se eliminarán los expedientes y sus archivos PDF asociados. Ingrese su contraseña de usuario para confirmar:',
+            input: 'password',
+            inputPlaceholder: 'Su contraseña de usuario...',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc2626',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: 'Sí, eliminar seleccionados',
+            cancelButtonText: 'Cancelar',
+            customClass: { popup: 'rounded-2xl' },
+            preConfirm: (pwd) => {
+                if (!pwd) {
+                    Swal.showValidationMessage('Debe ingresar su contraseña.');
+                }
+                return pwd;
+            }
+        });
+
+        if (!password) return;
+
+        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+        try {
+            Swal.fire({
+                title: 'Eliminando documentos seleccionados...',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            const res = await fetch('/administracion/documentos/destroy-multiple', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token || '',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ ids: selectedIds, password })
+            });
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.message || 'Error al eliminar los registros.');
+
+            Swal.fire({
+                icon: 'success',
+                title: 'Lote eliminado',
+                text: data.message || 'Documentos eliminados correctamente.',
+                timer: 2000,
+                showConfirmButton: false,
+                customClass: { popup: 'rounded-2xl' }
+            });
+
+            setSelectedIds([]);
+            fetchDocumentos(pagination.current_page);
+            fetchCatalogos();
+        } catch (err) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: err.message || 'No se pudo eliminar el lote.',
+                confirmButtonColor: '#1e3a8a',
+                customClass: { popup: 'rounded-2xl' }
+            });
+        }
+    };
+
+    // Eliminar todos los documentos con contraseña
+    const handleDeleteAll = async () => {
+        const { value: password } = await Swal.fire({
+            title: '⚠️ ¿ELIMINAR TODOS LOS DOCUMENTOS?',
+            text: 'Esta acción eliminará todos los documentos y sus archivos PDF asociados del sistema. Ingrese su contraseña de confirmación:',
+            input: 'password',
+            inputPlaceholder: 'Su contraseña de usuario...',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc2626',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: 'Sí, eliminar TODO',
+            cancelButtonText: 'Cancelar',
+            customClass: { popup: 'rounded-2xl' },
+            preConfirm: (pwd) => {
+                if (!pwd) {
+                    Swal.showValidationMessage('Debe ingresar su contraseña.');
+                }
+                return pwd;
+            }
+        });
+
+        if (!password) return;
+
+        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+        try {
+            Swal.fire({
+                title: 'Eliminando todos los documentos...',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            const res = await fetch('/administracion/documentos/destroy-all', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token || '',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ password })
+            });
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.message || 'Error al eliminar todos los documentos.');
+
+            Swal.fire({
+                icon: 'success',
+                title: 'Base de datos limpia',
+                text: data.message || 'Todos los documentos fueron eliminados correctamente.',
+                timer: 2000,
+                showConfirmButton: false,
+                customClass: { popup: 'rounded-2xl' }
+            });
+
+            setSelectedIds([]);
+            fetchDocumentos(1);
+            fetchCatalogos();
+        } catch (err) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: err.message || 'No se pudieron eliminar los documentos.',
+                confirmButtonColor: '#1e3a8a',
+                customClass: { popup: 'rounded-2xl' }
+            });
+        }
+    };
+
     // Abrir Modal de Visualización de PDF
     const handleOpenPdfViewer = (archivo) => {
         setViewingPdf(archivo);
@@ -639,36 +799,40 @@ export default function DocumentosManagement() {
                             {/* Filtro principal - Tipo de campo */}
                             {showAdvancedFilters && (
                                 <>
-                                    <select
-                                        value={filterType}
-                                        onChange={(e) => {
-                                            setFilterType(e.target.value);
-                                            setSecondFilter('');
-                                            setTextFilter('');
-                                            setFechaDesde('');
-                                            setFechaHasta('');
-                                        }}
-                                        className="px-4 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-slate-800"
-                                    >
-                                        <option value="">Seleccionar filtro...</option>
-                                        <option value="name">Nº Expediente</option>
-                                        <option value="description">Descripción</option>
-                                        <option value="fecha">Fecha</option>
-                                        <option value="categoria_id">Categoría</option>
-                                    </select>
+                                    <div className="w-52">
+                                        <SearchableSelect
+                                            icon="🔍"
+                                            placeholder="Seleccionar filtro..."
+                                            allLabel="Todos los filtros"
+                                            options={[
+                                                { id: 'name', label: 'Nº Expediente', badge: 'Texto' },
+                                                { id: 'description', label: 'Descripción', badge: 'Texto' },
+                                                { id: 'fecha', label: 'Fecha', badge: 'Rango' },
+                                                { id: 'categoria_id', label: 'Categoría', badge: 'Lista' }
+                                            ]}
+                                            value={filterType}
+                                            onChange={(val) => {
+                                                setFilterType(val);
+                                                setSecondFilter('');
+                                                setTextFilter('');
+                                                setFechaDesde('');
+                                                setFechaHasta('');
+                                            }}
+                                        />
+                                    </div>
 
                                     {/* Filtro secundario según selección */}
                                     {filterType === 'categoria_id' && (
-                                        <select
-                                            value={secondFilter}
-                                            onChange={(e) => setSecondFilter(e.target.value)}
-                                            className="px-4 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-slate-800"
-                                        >
-                                            <option value="">Seleccionar categoría...</option>
-                                            {categorias.map(cat => (
-                                                <option key={cat.id} value={cat.id}>{cat.name}</option>
-                                            ))}
-                                        </select>
+                                        <div className="w-64">
+                                            <SearchableSelect
+                                                icon="📁"
+                                                placeholder="Seleccionar categoría..."
+                                                allLabel="Todas las categorías"
+                                                options={categorias.map(cat => ({ id: cat.id, label: cat.name, badge: 'Cat' }))}
+                                                value={secondFilter}
+                                                onChange={(val) => setSecondFilter(val)}
+                                            />
+                                        </div>
                                     )}
 
                                     {/* Rango de fechas */}
@@ -899,12 +1063,58 @@ export default function DocumentosManagement() {
                 /* REGISTRO DE DOCUMENTOS CUANDO HAY ESTANTERÍA SELECCIONADA */
                 <div className="px-6 mb-8">
                     {/* Header de estantería activa */}
-                    <div className="mb-4 flex items-center justify-between">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
                             <span className="text-sm font-semibold text-slate-600">Mostrando documentos de:</span>
                             <span className="text-sm font-bold text-blue-900 px-3 py-1 bg-blue-50 border border-blue-200 rounded-lg">
                                 {estanterias.find(e => e.id === selectedEstanteriaId)?.nombre || `Estantería #${selectedEstanteriaId}`}
                             </span>
+                        </div>
+
+                        {/* Botones de selección y eliminación en lote */}
+                        <div className="flex flex-wrap items-center gap-2">
+                            {documentos.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={handleToggleSelectAll}
+                                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-xs cursor-pointer"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        checked={selectedIds.length === documentos.length && documentos.length > 0}
+                                        onChange={() => {}}
+                                        className="w-3.5 h-3.5 text-blue-600 rounded cursor-pointer pointer-events-none"
+                                    />
+                                    <span>{selectedIds.length === documentos.length ? 'Deseleccionar todo' : 'Seleccionar todo'}</span>
+                                </button>
+                            )}
+
+                            {permissions.can_destroy && (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={handleDeleteSelected}
+                                        disabled={selectedIds.length === 0}
+                                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-bold transition-all text-xs text-white shadow-sm active:translate-y-0.5 ${
+                                            selectedIds.length === 0
+                                                ? 'opacity-40 cursor-not-allowed bg-red-400'
+                                                : 'cursor-pointer hover:shadow-md bg-red-600 hover:bg-red-700'
+                                        }`}
+                                    >
+                                        <span>🗑️</span>
+                                        <span>Eliminar Seleccionados {selectedIds.length > 0 && `(${selectedIds.length})`}</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={handleDeleteAll}
+                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-bold transition-all text-xs text-white shadow-sm active:translate-y-0.5 cursor-pointer bg-slate-800 hover:bg-black"
+                                    >
+                                        <span>⚠️</span>
+                                        <span>Eliminar Todo</span>
+                                    </button>
+                                </>
+                            )}
                         </div>
                     </div>
 
@@ -949,17 +1159,28 @@ export default function DocumentosManagement() {
                             {documentos.map((documento) => (
                                 <div
                                     key={documento.id}
-                                    className="bg-white border border-slate-200/80 rounded-2xl p-6 hover:scale-[1.01] transition-transform shadow-xs"
+                                    className={`bg-white border rounded-2xl p-6 hover:scale-[1.01] transition-transform shadow-xs relative ${
+                                        selectedIds.includes(documento.id) ? 'border-blue-500 ring-2 ring-blue-400/20 bg-blue-50/20' : 'border-slate-200/80'
+                                    }`}
                                 >
                                     <div className="grid items-center grid-cols-1 gap-6 lg:grid-cols-4">
-                                        {/* Info del documento */}
-                                        <div className="text-center lg:text-left">
-                                            <p className="mb-1 text-xs font-semibold text-blue-900">📄 Nº Expediente</p>
-                                            <p className="text-sm font-bold text-slate-900">{documento.name}</p>
-                                            <p className="mt-2 mb-1 text-xs font-semibold text-blue-900">📝 Descripción</p>
-                                            <p className="text-sm font-medium text-slate-700 truncate" title={documento.description}>
-                                                {documento.description}
-                                            </p>
+                                        {/* Info del documento con checkbox */}
+                                        <div className="flex items-start gap-3 text-center lg:text-left">
+                                            <input
+                                                type="checkbox"
+                                                checked={selectedIds.includes(documento.id)}
+                                                onChange={() => handleToggleSelect(documento.id)}
+                                                className="w-4 h-4 mt-1 text-blue-600 rounded border-slate-300 cursor-pointer shrink-0"
+                                                title="Seleccionar este documento"
+                                            />
+                                            <div className="min-w-0 flex-1">
+                                                <p className="mb-1 text-xs font-semibold text-blue-900">📄 Nº Expediente</p>
+                                                <p className="text-sm font-bold text-slate-900">{documento.name}</p>
+                                                <p className="mt-2 mb-1 text-xs font-semibold text-blue-900">📝 Descripción</p>
+                                                <p className="text-sm font-medium text-slate-700 truncate" title={documento.description}>
+                                                    {documento.description}
+                                                </p>
+                                            </div>
                                         </div>
 
                                         {/* Fecha y Categoría Principal */}
@@ -1053,84 +1274,53 @@ export default function DocumentosManagement() {
                     )}
 
                     {/* Paginación */}
-                    {pagination.last_page > 1 && (
-                        <div className="flex justify-center mt-8">
-                            <div className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => fetchDocumentos(pagination.current_page - 1)}
-                                    disabled={pagination.current_page <= 1}
-                                    className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                                >
-                                    Anterior
-                                </button>
-                                <span className="text-xs font-bold text-blue-900 px-3">
-                                    Página {pagination.current_page} de {pagination.last_page} ({pagination.total} expedientes)
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={() => fetchDocumentos(pagination.current_page + 1)}
-                                    disabled={pagination.current_page >= pagination.last_page}
-                                    className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                                >
-                                    Siguiente
-                                </button>
-                            </div>
-                        </div>
-                    )}
+                    <Pagination
+                        pagination={pagination}
+                        itemCount={documentos.length}
+                        itemLabel="expediente(s)"
+                        onPageChange={fetchDocumentos}
+                        loading={loading}
+                    />
                 </div>
             )}
 
-            {/* MODAL CREAR DOCUMENTO (REPLICANDO create.blade.php) */}
-            {createModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto animate-modal-backdrop">
-                    <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full p-6 sm:p-8 border border-slate-200 my-8 max-h-[92vh] overflow-y-auto transition-all animate-modal-expand">
-                        <div className="flex items-center justify-between pb-4 mb-6 border-b border-slate-200">
-                            <div>
-                                <h3 className="text-2xl font-bold text-slate-800">Cargar Documento</h3>
-                                <p className="text-xs text-slate-500 mt-0.5">Registrar nuevo documento con uno o más PDFs</p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setCreateModalOpen(false)}
-                                disabled={submitting}
-                                className="modal-close-btn"
-                                title="Cerrar modal"
-                            >
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleCreateSubmit} className="space-y-6">
+            {/* MODAL CREAR DOCUMENTO (DISEÑO UNIFICADO) */}
+            <Modal
+                isOpen={createModalOpen}
+                onClose={() => setCreateModalOpen(false)}
+                title="Cargar Documento"
+                subtitle="Registrar nuevo expediente con uno o más archivos PDF"
+                maxWidth="max-w-4xl"
+                disabled={submitting}
+            >
+                        <form onSubmit={handleCreateSubmit} className="p-6 sm:p-8 space-y-6">
                             {/* Número de Expediente y Descripción */}
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
-                                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                                        Número del Expediente:
+                                    <label className="block text-xs font-bold text-blue-900 uppercase tracking-wide mb-1.5">
+                                        📄 Número del Expediente <span className="text-red-500">*</span>
                                     </label>
                                     <input
                                         type="text"
                                         value={formData.name}
                                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                                         placeholder="Ingresa el número de expediente..."
-                                        className="w-full bg-blue-100 border-none rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:ring-2 focus:ring-blue-600"
+                                        className="w-full bg-[#f0f5ff] border border-blue-200/60 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
                                         required
                                     />
                                     {formErrors.name && <p className="mt-1 text-xs text-red-500 font-semibold">{formErrors.name[0]}</p>}
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                                        Descripción del Archivo:
+                                    <label className="block text-xs font-bold text-blue-900 uppercase tracking-wide mb-1.5">
+                                        📝 Descripción del Archivo <span className="text-red-500">*</span>
                                     </label>
                                     <input
                                         type="text"
                                         value={formData.description}
                                         onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                                         placeholder="Ingresa la descripción del documento..."
-                                        className="w-full bg-blue-100 border-none rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:ring-2 focus:ring-blue-600"
+                                        className="w-full bg-[#f0f5ff] border border-blue-200/60 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
                                         required
                                     />
                                     {formErrors.description && <p className="mt-1 text-xs text-red-500 font-semibold">{formErrors.description[0]}</p>}
@@ -1139,14 +1329,14 @@ export default function DocumentosManagement() {
 
                             {/* Fecha */}
                             <div>
-                                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                                    Fecha del Documento:
+                                <label className="block text-xs font-bold text-blue-900 uppercase tracking-wide mb-1.5">
+                                    📅 Fecha del Documento <span className="text-red-500">*</span>
                                 </label>
                                 <input
                                     type="date"
                                     value={formData.fecha}
                                     onChange={(e) => setFormData({ ...formData, fecha: e.target.value })}
-                                    className="bg-blue-100 border-none rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:ring-2 focus:ring-blue-600"
+                                    className="bg-[#f0f5ff] border border-blue-200/60 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
                                     required
                                 />
                                 {formErrors.fecha && <p className="mt-1 text-xs text-red-500 font-semibold">{formErrors.fecha[0]}</p>}
@@ -1155,55 +1345,46 @@ export default function DocumentosManagement() {
                             {/* Estantería y Categoría */}
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
-                                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                                        Estantería 📚:
-                                    </label>
-                                    <select
-                                        value={formData.estanteria_id}
-                                        onChange={(e) => setFormData({ ...formData, estanteria_id: e.target.value })}
-                                        className="w-full bg-blue-100 border-none rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:ring-2 focus:ring-blue-600"
+                                    <SearchableSelect
+                                        label="📚 Estantería"
+                                        icon="📚"
                                         required
-                                    >
-                                        <option value="">Seleccionar estantería...</option>
-                                        {estanterias.map(est => (
-                                            <option key={est.id} value={est.id}>{est.nombre}</option>
-                                        ))}
-                                    </select>
-                                    {formErrors.estanteria_id && <p className="mt-1 text-xs text-red-500 font-semibold">{formErrors.estanteria_id[0]}</p>}
+                                        allLabel={null}
+                                        placeholder="Seleccionar estantería..."
+                                        options={estanterias.map(est => ({ id: est.id, label: est.nombre }))}
+                                        value={formData.estanteria_id}
+                                        onChange={(val) => setFormData({ ...formData, estanteria_id: val })}
+                                        error={formErrors.estanteria_id?.[0]}
+                                        disabled={submitting}
+                                    />
                                 </div>
 
                                 <div>
                                     <div className="flex items-center justify-between mb-1.5">
-                                        <label className="block text-sm font-semibold text-slate-700">
-                                            Categoría 📁:
+                                        <label className="block text-xs font-bold text-blue-900 uppercase tracking-wide">
+                                            📁 Categoría
                                         </label>
                                         <button
                                             type="button"
                                             onClick={() => handleOpenQuickCategoryModal()}
-                                            className="text-[11px] font-bold text-blue-900 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-0.5 rounded-lg flex items-center gap-1 transition-colors"
+                                            className="text-[11px] font-bold text-blue-900 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-0.5 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
                                         >
                                             <span>➕</span>
                                             <span>Nueva Categoría</span>
                                         </button>
                                     </div>
-                                    <select
+                                    <SearchableSelect
+                                        icon="📁"
+                                        placeholder="Seleccionar categoría..."
+                                        allLabel="Sin categoría"
+                                        options={categorias.map(cat => ({ id: cat.id, label: cat.name }))}
                                         value={formData.categoria_id}
-                                        onChange={(e) => {
-                                            if (e.target.value === '__NEW__') {
-                                                handleOpenQuickCategoryModal();
-                                            } else {
-                                                setFormData({ ...formData, categoria_id: e.target.value });
-                                            }
-                                        }}
-                                        className="w-full bg-blue-100 border-none rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:ring-2 focus:ring-blue-600"
-                                    >
-                                        <option value="">Seleccionar categoría...</option>
-                                        <option value="__NEW__" className="text-blue-700 font-bold">➕ + Añadir nueva categoría...</option>
-                                        {categorias.map(cat => (
-                                            <option key={cat.id} value={cat.id}>{cat.name}</option>
-                                        ))}
-                                    </select>
-                                    {formErrors.categoria_id && <p className="mt-1 text-xs text-red-500 font-semibold">{formErrors.categoria_id[0]}</p>}
+                                        onChange={(val) => setFormData({ ...formData, categoria_id: val })}
+                                        onAddNew={() => handleOpenQuickCategoryModal()}
+                                        addNewLabel="➕ Añadir nueva categoría..."
+                                        error={formErrors.categoria_id?.[0]}
+                                        disabled={submitting}
+                                    />
                                 </div>
                             </div>
 
@@ -1266,23 +1447,19 @@ export default function DocumentosManagement() {
                                                             </span>
                                                         </div>
                                                         <div className="flex items-center gap-1.5">
-                                                            <select
+                                                            <SearchableSelect
+                                                                compact
+                                                                icon="📁"
+                                                                placeholder="Categoría..."
+                                                                allLabel="Sin categoría"
+                                                                options={categorias.map(c => ({ id: c.id, label: c.name }))}
                                                                 value={pdfCategorias[idx] || formData.categoria_id || ''}
-                                                                onChange={(e) => {
-                                                                    if (e.target.value === '__NEW__') {
-                                                                        handleOpenQuickCategoryModal(idx);
-                                                                    } else {
-                                                                        setPdfCategorias({ ...pdfCategorias, [idx]: e.target.value });
-                                                                    }
-                                                                }}
-                                                                className="text-[11px] py-1 px-2 border border-slate-200 rounded-md bg-white max-w-[110px]"
-                                                            >
-                                                                <option value="">Categoría...</option>
-                                                                <option value="__NEW__" className="text-blue-700 font-bold">➕ + Nueva...</option>
-                                                                {categorias.map(c => (
-                                                                    <option key={c.id} value={c.id}>{c.name}</option>
-                                                                ))}
-                                                            </select>
+                                                                onChange={(val) => setPdfCategorias({ ...pdfCategorias, [idx]: val })}
+                                                                onAddNew={() => handleOpenQuickCategoryModal(idx)}
+                                                                addNewLabel="➕ Nueva categoría..."
+                                                                className="w-36"
+                                                                disabled={submitting}
+                                                            />
                                                             <button
                                                                 type="button"
                                                                 onClick={() => handleRemoveNewPdf(idx)}
@@ -1316,99 +1493,75 @@ export default function DocumentosManagement() {
                                 </div>
                             </div>
 
-                            {/* Botones de Acción (Diseño exacto de create de bienes_publicos) */}
-                            <div className="flex items-center justify-between gap-4 pt-6 border-t border-slate-200">
+                            {/* Botones de Acción */}
+                            <div className="flex items-center justify-between gap-4 pt-5 border-t border-slate-200 mt-6">
                                 <button
                                     type="button"
                                     onClick={() => setCreateModalOpen(false)}
                                     disabled={submitting}
-                                    className="btn-save inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-white transition-all duration-300 disabled:opacity-60 text-sm hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer shadow-md"
-                                    style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)'
-                                    }}
+                                    className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
                                 >
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" className="mr-1 fill-white" viewBox="0 0 24 24">
-                                        <path d="M11 7.05V4a1 1 0 0 0-1-1 1 1 0 0 0-.7.29l-7 7a1 1 0 0 0 0 1.42l7 7A1 1 0 0 0 11 18v-3.1h.85a10.89 10.89 0 0 1 8.36 3.72 1 1 0 0 0 1.11.35A1 1 0 0 0 22 18c0-9.12-8.08-10.68-11-10.95zm.85 5.83a14.74 14.74 0 0 0-2 .13A1 1 0 0 0 9 14v1.59L4.42 11 9 6.41V8a1 1 0 0 0 1 1c.91 0 8.11.2 9.67 6.43a13.07 13.07 0 0 0-7.82-2.55z"></path>
-                                    </svg>
-                                    <span>Regresar</span>
+                                    Regresar
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={submitting}
-                                    className="btn-save inline-flex items-center justify-center gap-2 px-8 py-3 text-sm font-bold text-white rounded-xl shadow-md transition-all duration-300 disabled:opacity-50 hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer"
+                                    className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white transition-all duration-300 shadow-md hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer flex items-center gap-2 disabled:opacity-50"
                                     style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)'
+                                        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
                                     }}
                                 >
                                     {submitting ? (
                                         <>
-                                            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                                             <span>Guardando...</span>
                                         </>
                                     ) : (
                                         <>
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" className="mr-1" viewBox="0 0 24 24" style={{ fill: 'rgba(255, 255, 255, 1)' }}>
-                                                <path d="M5 21h14a2 2 0 0 0 2-2V8a1 1 0 0 0-.29-.71l-4-4A1 1 0 0 0 16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2zm10-2H9v-5h6zM13 7h-2V5h2zM5 5h2v4h8V5h.59L19 8.41V19h-2v-5a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v5H5z"></path>
-                                            </svg>
-                                            <span>Guardar Documento(s)</span>
+                                            <span>💾</span>
+                                            <span>Guardar Documento</span>
                                         </>
                                     )}
                                 </button>
                             </div>
                         </form>
-                    </div>
-                </div>
-            )}
+            </Modal>
 
-            {/* MODAL EDITAR DOCUMENTO (REPLICANDO edit.blade.php) */}
-            {editModalOpen && selectedDocumento && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto animate-modal-backdrop">
-                    <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full p-6 sm:p-8 border border-slate-200 my-8 max-h-[92vh] overflow-y-auto transition-all animate-modal-expand">
-                        <div className="flex items-center justify-between pb-4 mb-6 border-b border-slate-200">
-                            <div>
-                                <h3 className="text-2xl font-bold text-slate-800">Editar Documento</h3>
-                                <p className="text-xs text-slate-500 mt-0.5">Actualizar expediente y administrar sus archivos PDF</p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setEditModalOpen(false)}
-                                disabled={submitting}
-                                className="modal-close-btn"
-                                title="Cerrar modal"
-                            >
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleUpdateSubmit} className="space-y-6">
+            {/* MODAL EDITAR DOCUMENTO (DISEÑO UNIFICADO) */}
+            <Modal
+                isOpen={editModalOpen && Boolean(selectedDocumento)}
+                onClose={() => setEditModalOpen(false)}
+                title="Editar Documento"
+                subtitle="Actualizar expediente y administrar sus archivos PDF"
+                maxWidth="max-w-4xl"
+                disabled={submitting}
+            >
+                        <form onSubmit={handleUpdateSubmit} className="p-6 sm:p-8 space-y-6">
                             {/* Número de Expediente y Descripción */}
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
-                                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                                        Número del Expediente:
+                                    <label className="block text-xs font-bold text-blue-900 uppercase tracking-wide mb-1.5">
+                                        📄 Número del Expediente <span className="text-red-500">*</span>
                                     </label>
                                     <input
                                         type="text"
                                         value={formData.name}
                                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                        className="w-full bg-blue-100 border-none rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:ring-2 focus:ring-blue-600"
+                                        className="w-full bg-[#f0f5ff] border border-blue-200/60 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
                                         required
                                     />
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                                        Descripción del Archivo:
+                                    <label className="block text-xs font-bold text-blue-900 uppercase tracking-wide mb-1.5">
+                                        📝 Descripción del Archivo <span className="text-red-500">*</span>
                                     </label>
                                     <input
                                         type="text"
                                         value={formData.description}
                                         onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                                        className="w-full bg-blue-100 border-none rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:ring-2 focus:ring-blue-600"
+                                        className="w-full bg-[#f0f5ff] border border-blue-200/60 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
                                         required
                                     />
                                 </div>
@@ -1416,14 +1569,14 @@ export default function DocumentosManagement() {
 
                             {/* Fecha */}
                             <div>
-                                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                                    Fecha del Documento:
+                                <label className="block text-xs font-bold text-blue-900 uppercase tracking-wide mb-1.5">
+                                    📅 Fecha del Documento <span className="text-red-500">*</span>
                                 </label>
                                 <input
                                     type="date"
                                     value={formData.fecha}
                                     onChange={(e) => setFormData({ ...formData, fecha: e.target.value })}
-                                    className="bg-blue-100 border-none rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:ring-2 focus:ring-blue-600"
+                                    className="bg-[#f0f5ff] border border-blue-200/60 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
                                     required
                                 />
                             </div>
@@ -1431,53 +1584,44 @@ export default function DocumentosManagement() {
                             {/* Estantería y Categoría */}
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
-                                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                                        Estantería 📚:
-                                    </label>
-                                    <select
-                                        value={formData.estanteria_id}
-                                        onChange={(e) => setFormData({ ...formData, estanteria_id: e.target.value })}
-                                        className="w-full bg-blue-100 border-none rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:ring-2 focus:ring-blue-600"
+                                    <SearchableSelect
+                                        label="📚 Estantería"
+                                        icon="📚"
                                         required
-                                    >
-                                        <option value="">Seleccionar estantería...</option>
-                                        {estanterias.map(est => (
-                                            <option key={est.id} value={est.id}>{est.nombre}</option>
-                                        ))}
-                                    </select>
+                                        allLabel={null}
+                                        placeholder="Seleccionar estantería..."
+                                        options={estanterias.map(est => ({ id: est.id, label: est.nombre }))}
+                                        value={formData.estanteria_id}
+                                        onChange={(val) => setFormData({ ...formData, estanteria_id: val })}
+                                        disabled={submitting}
+                                    />
                                 </div>
 
                                 <div>
                                     <div className="flex items-center justify-between mb-1.5">
-                                        <label className="block text-sm font-semibold text-slate-700">
-                                            Categoría Principal 📁:
+                                        <label className="block text-xs font-bold text-blue-900 uppercase tracking-wide">
+                                            📁 Categoría Principal
                                         </label>
                                         <button
                                             type="button"
                                             onClick={() => handleOpenQuickCategoryModal()}
-                                            className="text-[11px] font-bold text-blue-900 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-0.5 rounded-lg flex items-center gap-1 transition-colors"
+                                            className="text-[11px] font-bold text-blue-900 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-0.5 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
                                         >
                                             <span>➕</span>
                                             <span>Nueva Categoría</span>
                                         </button>
                                     </div>
-                                    <select
+                                    <SearchableSelect
+                                        icon="📁"
+                                        placeholder="Seleccionar categoría..."
+                                        allLabel="Sin categoría"
+                                        options={categorias.map(cat => ({ id: cat.id, label: cat.name }))}
                                         value={formData.categoria_id}
-                                        onChange={(e) => {
-                                            if (e.target.value === '__NEW__') {
-                                                handleOpenQuickCategoryModal();
-                                            } else {
-                                                setFormData({ ...formData, categoria_id: e.target.value });
-                                            }
-                                        }}
-                                        className="w-full bg-blue-100 border-none rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:ring-2 focus:ring-blue-600"
-                                    >
-                                        <option value="">Seleccionar categoría...</option>
-                                        <option value="__NEW__" className="text-blue-700 font-bold">➕ + Añadir nueva categoría...</option>
-                                        {categorias.map(cat => (
-                                            <option key={cat.id} value={cat.id}>{cat.name}</option>
-                                        ))}
-                                    </select>
+                                        onChange={(val) => setFormData({ ...formData, categoria_id: val })}
+                                        onAddNew={() => handleOpenQuickCategoryModal()}
+                                        addNewLabel="➕ Añadir nueva categoría..."
+                                        disabled={submitting}
+                                    />
                                 </div>
                             </div>
 
@@ -1494,27 +1638,23 @@ export default function DocumentosManagement() {
                                             <div key={arch.id} className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3 text-xs">
                                                 <div className="flex items-center gap-2 overflow-hidden">
                                                     <span className="text-red-600 font-bold text-sm">PDF</span>
-                                                    <div className="overflow-hidden">
-                                                        <p className="font-semibold text-slate-800 truncate" title={arch.nombre_archivo}>
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="font-semibold text-slate-800 truncate mb-1" title={arch.nombre_archivo}>
                                                             {arch.nombre_archivo}
                                                         </p>
-                                                        <select
+                                                        <SearchableSelect
+                                                            compact
+                                                            icon="📁"
+                                                            placeholder="Sin categoría"
+                                                            allLabel="Sin categoría"
+                                                            options={categorias.map(c => ({ id: c.id, label: c.name }))}
                                                             value={existingCategorias[arch.id] || ''}
-                                                            onChange={(e) => {
-                                                                if (e.target.value === '__NEW__') {
-                                                                    handleOpenQuickCategoryModal(null, arch.id);
-                                                                } else {
-                                                                    setExistingCategorias({ ...existingCategorias, [arch.id]: e.target.value });
-                                                                }
-                                                            }}
-                                                            className="text-[10px] mt-1 py-0.5 px-1.5 border border-slate-200 rounded bg-white text-slate-700"
-                                                        >
-                                                            <option value="">Sin categoría</option>
-                                                            <option value="__NEW__" className="text-blue-700 font-bold">➕ + Nueva...</option>
-                                                            {categorias.map(c => (
-                                                                <option key={c.id} value={c.id}>{c.name}</option>
-                                                            ))}
-                                                        </select>
+                                                            onChange={(val) => setExistingCategorias({ ...existingCategorias, [arch.id]: val })}
+                                                            onAddNew={() => handleOpenQuickCategoryModal(null, arch.id)}
+                                                            addNewLabel="➕ Nueva categoría..."
+                                                            className="w-44"
+                                                            disabled={submitting}
+                                                        />
                                                     </div>
                                                 </div>
 
@@ -1582,92 +1722,62 @@ export default function DocumentosManagement() {
                                 </div>
                             </div>
 
-                            {/* Botones de Acción (Diseño exacto de create de bienes_publicos) */}
-                            <div className="flex items-center justify-between gap-4 pt-6 border-t border-slate-200">
+                            {/* Botones de Acción */}
+                            <div className="flex items-center justify-between gap-4 pt-5 border-t border-slate-200 mt-6">
                                 <button
                                     type="button"
                                     onClick={() => setEditModalOpen(false)}
                                     disabled={submitting}
-                                    className="btn-save inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-white transition-all duration-300 disabled:opacity-60 text-sm hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer shadow-md"
-                                    style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)'
-                                    }}
+                                    className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
                                 >
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" className="mr-1 fill-white" viewBox="0 0 24 24">
-                                        <path d="M11 7.05V4a1 1 0 0 0-1-1 1 1 0 0 0-.7.29l-7 7a1 1 0 0 0 0 1.42l7 7A1 1 0 0 0 11 18v-3.1h.85a10.89 10.89 0 0 1 8.36 3.72 1 1 0 0 0 1.11.35A1 1 0 0 0 22 18c0-9.12-8.08-10.68-11-10.95zm.85 5.83a14.74 14.74 0 0 0-2 .13A1 1 0 0 0 9 14v1.59L4.42 11 9 6.41V8a1 1 0 0 0 1 1c.91 0 8.11.2 9.67 6.43a13.07 13.07 0 0 0-7.82-2.55z"></path>
-                                    </svg>
-                                    <span>Regresar</span>
+                                    Regresar
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={submitting}
-                                    className="btn-save inline-flex items-center justify-center gap-2 px-8 py-3 text-sm font-bold text-white rounded-xl shadow-md transition-all duration-300 disabled:opacity-50 hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer"
+                                    className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white transition-all duration-300 shadow-md hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer flex items-center gap-2 disabled:opacity-50"
                                     style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)'
+                                        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
                                     }}
                                 >
                                     {submitting ? (
                                         <>
-                                            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                                             <span>Actualizando...</span>
                                         </>
                                     ) : (
                                         <>
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" className="mr-1" viewBox="0 0 24 24" style={{ fill: 'rgba(255, 255, 255, 1)' }}>
-                                                <path d="M5 21h14a2 2 0 0 0 2-2V8a1 1 0 0 0-.29-.71l-4-4A1 1 0 0 0 16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2zm10-2H9v-5h6zM13 7h-2V5h2zM5 5h2v4h8V5h.59L19 8.41V19h-2v-5a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v5H5z"></path>
-                                            </svg>
+                                            <span>💾</span>
                                             <span>Actualizar Documento</span>
                                         </>
                                     )}
                                 </button>
                             </div>
                         </form>
-                    </div>
-                </div>
-            )}
+            </Modal>
 
-            {/* SUB-MODAL RÁPIDO PARA CREAR NUEVA CATEGORÍA (Z-INDEX SUPERIOR Z-[70]) */}
-            {quickCatModalOpen && (
-                <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto animate-modal-backdrop">
-                    <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 transition-all animate-modal-expand">
-                        {/* Cabecera del sub-modal */}
-                        <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
+            {/* SUB-MODAL RÁPIDO PARA CREAR NUEVA CATEGORÍA */}
+            <Modal
+                isOpen={quickCatModalOpen}
+                onClose={() => setQuickCatModalOpen(false)}
+                title="Nueva Categoría"
+                subtitle="Crea una categoría y se seleccionará automáticamente"
+                maxWidth="max-w-md"
+                disabled={quickCatSubmitting}
+                zIndex={100000000}
+            >
+                        <form onSubmit={handleQuickCategorySubmit} className="p-6 space-y-4">
                             <div>
-                                <h4 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                                    <span>📁</span>
-                                    <span>Nueva Categoría</span>
-                                </h4>
-                                <p className="text-xs text-slate-500 mt-0.5">
-                                    Crea una categoría y se seleccionará automáticamente
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setQuickCatModalOpen(false)}
-                                disabled={quickCatSubmitting}
-                                className="modal-close-btn"
-                                title="Cerrar modal"
-                            >
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                        </div>
-
-                        {/* Formulario de nueva categoría */}
-                        <form onSubmit={handleQuickCategorySubmit} className="space-y-4">
-                            <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                                    Nombre de la Categoría:
+                                <label className="block text-xs font-bold text-blue-900 uppercase tracking-wide mb-1.5">
+                                    📁 Nombre de la Categoría <span className="text-red-500">*</span>
                                 </label>
                                 <input
                                     type="text"
                                     value={quickCatName}
                                     onChange={(e) => setQuickCatName(e.target.value)}
                                     placeholder="Ej. Facturas, Resoluciones, Memorándums..."
-                                    className="w-full bg-blue-100 border-none rounded-xl px-4 py-2 text-sm font-medium text-slate-900 focus:ring-2 focus:ring-blue-600"
+                                    className="w-full bg-[#f0f5ff] border border-blue-200/60 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
                                     autoFocus
                                     required
                                     disabled={quickCatSubmitting}
@@ -1677,30 +1787,23 @@ export default function DocumentosManagement() {
                                 )}
                             </div>
 
-                            {/* Botones de Acción (Diseño exacto de create de bienes_publicos) */}
-                            <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                            {/* Botones de Acción */}
+                            <div className="flex items-center justify-between gap-3 pt-4 border-t border-slate-200">
                                 <button
                                     type="button"
                                     onClick={() => setQuickCatModalOpen(false)}
                                     disabled={quickCatSubmitting}
-                                    className="btn-save inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-white rounded-xl shadow-xs transition-all duration-300 disabled:opacity-50 hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer"
-                                    style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)'
-                                    }}
+                                    className="px-5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
                                 >
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" className="mr-0.5 fill-white" viewBox="0 0 24 24">
-                                        <path d="M11 7.05V4a1 1 0 0 0-1-1 1 1 0 0 0-.7.29l-7 7a1 1 0 0 0 0 1.42l7 7A1 1 0 0 0 11 18v-3.1h.85a10.89 10.89 0 0 1 8.36 3.72 1 1 0 0 0 1.11.35A1 1 0 0 0 22 18c0-9.12-8.08-10.68-11-10.95zm.85 5.83a14.74 14.74 0 0 0-2 .13A1 1 0 0 0 9 14v1.59L4.42 11 9 6.41V8a1 1 0 0 0 1 1c.91 0 8.11.2 9.67 6.43a13.07 13.07 0 0 0-7.82-2.55z"></path>
-                                    </svg>
-                                    <span>Regresar</span>
+                                    Regresar
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={quickCatSubmitting}
-                                    className="btn-save inline-flex items-center justify-center gap-1.5 px-5 py-2 text-xs font-bold text-white rounded-xl shadow-xs transition-all duration-300 disabled:opacity-50 hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer"
+                                    className="px-5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-white transition-all duration-300 shadow-md hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                                     style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)'
+                                        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
                                     }}
                                 >
                                     {quickCatSubmitting ? (
@@ -1717,9 +1820,7 @@ export default function DocumentosManagement() {
                                 </button>
                             </div>
                         </form>
-                    </div>
-                </div>
-            )}
+            </Modal>
 
             {/* MODAL PARA VISUALIZAR PDF CON CONTROLES ZOOM (DISEÑO EXACTO) */}
             {pdfViewerOpen && viewingPdf && (

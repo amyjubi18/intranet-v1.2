@@ -48,6 +48,10 @@ Route::middleware(['auth', 'session.timeout', 'prevent.concurrent'])->group(func
     /* =========================================================================
      * 1. DIGITALIZACIÓN DE DOCUMENTOS (OGA)
      * ========================================================================= */
+    Route::post('/administracion/documentos/destroy-multiple', [DocsController::class, 'destroyMultiple'])
+        ->name('administracion.documentos.destroyMultiple');
+    Route::post('/administracion/documentos/destroy-all', [DocsController::class, 'destroyAll'])
+        ->name('administracion.documentos.destroyAll');
     Route::resource('administracion/documentos', DocsController::class)
         ->names('administracion.documentos')
         ->parameters(['documentos' => 'documento']);

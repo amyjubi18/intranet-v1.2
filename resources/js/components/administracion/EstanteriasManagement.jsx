@@ -1,9 +1,13 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import Swal from 'sweetalert2';
+import SearchableSelect from '../ui/SearchableSelect';
+import Pagination from '../ui/Pagination';
+import Modal from '../ui/Modal';
 
 export default function EstanteriasManagement() {
     const [estanterias, setEstanterias] = useState([]);
+    const [allEstanterias, setAllEstanterias] = useState([]);
     const [pagination, setPagination] = useState({
         current_page: 1,
         last_page: 1,
@@ -13,6 +17,8 @@ export default function EstanteriasManagement() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [search, setSearch] = useState('');
+    const [estanteriaFilter, setEstanteriaFilter] = useState('');
+    const [sortDirection, setSortDirection] = useState('asc');
     const [permissions, setPermissions] = useState({
         can_create: true,
         can_edit: true,
@@ -53,9 +59,10 @@ export default function EstanteriasManagement() {
                 page: page,
                 per_page: 15,
                 sort: 'nombre',
-                direction: 'asc'
+                direction: sortDirection
             });
             if (search.trim()) params.append('search_general', search.trim());
+            if (estanteriaFilter) params.append('estanteria_id', estanteriaFilter);
 
             const res = await fetch(`/api/administracion/estanterias?${params.toString()}`, {
                 headers: {
@@ -83,6 +90,10 @@ export default function EstanteriasManagement() {
                 per_page: resData.per_page || 15
             });
 
+            if (json.data?.all_estanterias) {
+                setAllEstanterias(json.data.all_estanterias);
+            }
+
             if (json.data?.permissions) {
                 setPermissions(json.data.permissions);
             }
@@ -92,14 +103,31 @@ export default function EstanteriasManagement() {
         } finally {
             setLoading(false);
         }
-    }, [search]);
+    }, [search, estanteriaFilter, sortDirection]);
 
     useEffect(() => {
         const timer = setTimeout(() => {
             fetchEstanterias(1);
-        }, 300);
+        }, 250);
         return () => clearTimeout(timer);
-    }, [search, fetchEstanterias]);
+    }, [search, estanteriaFilter, sortDirection, fetchEstanterias]);
+
+    // Opciones para Select Filtrable
+    const estanteriaOptions = useMemo(() => {
+        const source = allEstanterias.length > 0 ? allEstanterias : estanterias;
+        return source.map(e => ({
+            id: e.id,
+            label: e.nombre,
+            badge: 'Estantería'
+        }));
+    }, [allEstanterias, estanterias]);
+
+    const clearFilters = () => {
+        setSearch('');
+        setEstanteriaFilter('');
+    };
+
+    const hasActiveFilters = Boolean(search || estanteriaFilter);
 
     // Abrir modal de creación
     const handleOpenCreate = () => {
@@ -284,55 +312,92 @@ export default function EstanteriasManagement() {
 
     return (
         <div className="w-full">
-            {/* Filtros y controles (Diseño exacto al original Blade) */}
-            <div className="sticky top-0 z-10 px-6 mb-6">
-                <div className="p-6 glass rounded-2xl fade-in">
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                        <div className="flex flex-wrap items-center gap-4">
-                            {/* Búsqueda general */}
-                            <div className="relative">
+            {/* Filtros y controles (Diseño institucional idéntico a TipoConsumibles y Artículos) */}
+            <div className="sticky top-0 z-30 px-6 mb-6">
+                <div className="p-6 bg-white border border-white/20 backdrop-blur-md rounded-2xl shadow-sm">
+                    <div className="flex flex-col gap-4">
+                        {/* Fila Superior: Buscador Rápido + Botón Crear */}
+                        <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3.5 sm:gap-4 pb-4 border-b border-gray-100">
+                            {/* Buscador de texto libre */}
+                            <div className="relative flex-1 min-w-[260px] max-w-2xl">
+                                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                    🔍
+                                </span>
                                 <input
                                     type="text"
-                                    id="generalSearch"
-                                    name="search_general"
-                                    placeholder="Buscar estanterías..."
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
-                                    className={`w-64 px-4 py-2 text-sm bg-white border border-white/20 backdrop-blur-md rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 ${
-                                        search ? 'bg-blue-100 border-blue-500' : ''
-                                    }`}
+                                    placeholder="Buscar estantería..."
+                                    className="w-full pl-10 pr-10 py-2.5 bg-blue-100/70 border border-transparent rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all shadow-xs"
                                 />
+                                {search && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setSearch('')}
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 font-bold text-xs"
+                                        title="Limpiar búsqueda"
+                                    >
+                                        ✕
+                                    </button>
+                                )}
                             </div>
 
-                            {/* Botón para limpiar filtros */}
-                            <button
-                                type="button"
-                                onClick={() => setSearch('')}
-                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 cursor-pointer ml-auto"
-                                style={{
-                                    background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
-                                    boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
-                                }}
-                            >
-                                🗑️ Limpiar
-                            </button>
-                        </div>
-
-                        <div className="flex items-center gap-3">
+                            {/* Botón Crear */}
                             {permissions.can_create && (
                                 <button
                                     type="button"
                                     onClick={handleOpenCreate}
-                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 cursor-pointer ml-auto"
-                                style={{
-                                    background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
-                                    boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
-                                }}
+                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 cursor-pointer shrink-0"
+                                    style={{
+                                        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
+                                    }}
                                 >
                                     <span>➕</span>
-                                    Nueva
+                                    <span>Nueva Estantería</span>
                                 </button>
                             )}
+                        </div>
+
+                        {/* Fila de Control: Filtro + Limpiar + Ordenar */}
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap flex-1 min-w-[260px]">
+                                {/* Select Filtrable: Estantería */}
+                                <div className="w-full sm:w-72">
+                                    <SearchableSelect
+                                        options={estanteriaOptions}
+                                        value={estanteriaFilter}
+                                        onChange={setEstanteriaFilter}
+                                        placeholder="Todas las estanterías"
+                                        allLabel="Todas las estanterías"
+                                        icon="🗄️"
+                                    />
+                                </div>
+
+                                {hasActiveFilters && (
+                                    <button
+                                        type="button"
+                                        onClick={clearFilters}
+                                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 transition-colors cursor-pointer"
+                                    >
+                                        <span>✕</span>
+                                        <span>Limpiar</span>
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Selector de ordenamiento */}
+                            <div className="flex items-center gap-1.5 ml-auto">
+                                <span className="text-xs text-gray-500 font-medium">Ordenar:</span>
+                                <button
+                                    type="button"
+                                    onClick={() => setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc')}
+                                    className="px-2.5 py-1.5 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-bold transition-all cursor-pointer"
+                                    title="Alternar orden A-Z / Z-A"
+                                >
+                                    {sortDirection === 'asc' ? 'A ➜ Z' : 'Z ➜ A'}
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -456,98 +521,42 @@ export default function EstanteriasManagement() {
                 )}
 
                 {/* Paginación */}
-                {pagination.last_page > 1 && (
-                    <div className="flex justify-center mt-8">
-                        <div className="p-4 glass rounded-xl flex items-center gap-2">
-                            <button
-                                type="button"
-                                onClick={() => fetchEstanterias(pagination.current_page - 1)}
-                                disabled={pagination.current_page <= 1}
-                                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                            >
-                                Anterior
-                            </button>
-                            <span className="text-xs font-bold text-blue-900 px-3">
-                                Página {pagination.current_page} de {pagination.last_page} ({pagination.total} estanterías)
-                            </span>
-                            <button
-                                type="button"
-                                onClick={() => fetchEstanterias(pagination.current_page + 1)}
-                                disabled={pagination.current_page >= pagination.last_page}
-                                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                            >
-                                Siguiente
-                            </button>
-                        </div>
-                    </div>
-                )}
+                <Pagination
+                    pagination={pagination}
+                    itemCount={estanterias.length}
+                    itemLabel="estantería(s)"
+                    onPageChange={fetchEstanterias}
+                    loading={loading}
+                />
             </div>
 
-            {/* MODAL CREAR / EDITAR ESTANTERÍA (REPLICANDO EXACTO create.blade.php y edit.blade.php) */}
-            {modalOpen && createPortal(
-                <div
-                    className="fixed inset-0 z-[99999999] flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-md animate-modal-backdrop overflow-y-auto"
-                    style={{
-                        position: 'fixed',
-                        inset: 0,
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        width: '100%',
-                        height: '100%',
-                        zIndex: 99999999,
-                        backgroundColor: 'rgba(15, 23, 42, 0.65)',
-                        backdropFilter: 'blur(8px)',
-                        WebkitBackdropFilter: 'blur(8px)'
-                    }}
-                    onClick={(e) => {
-                        if (e.target === e.currentTarget && !submitting) handleCloseModal();
-                    }}
-                >
-                    <div className="glass rounded-2xl p-8 max-w-2xl w-full my-8 border border-white/20 shadow-2xl transition-all animate-modal-expand">
-                        {/* Cabecera del modal */}
-                        <div className="flex items-center justify-between pb-4 mb-6 border-b border-slate-200">
-                            <div>
-                                <h3 className="text-2xl font-bold text-slate-800">
-                                    {modalMode === 'create' ? 'Nueva Estantería' : 'Editar Estantería'}
-                                </h3>
-                                <p className="text-xs text-slate-500 mt-0.5">
-                                    {modalMode === 'create' ? 'Registrar nueva estantería en el sistema' : 'Actualizar información de la estantería'}
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={handleCloseModal}
-                                disabled={submitting}
-                                className="modal-close-btn"
-                                title="Cerrar modal"
-                            >
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                        </div>
-
-                        {/* Formulario exacto a create.blade.php */}
-                        <form onSubmit={handleSubmit} className="space-y-6">
+            {/* MODAL CREAR / EDITAR ESTANTERÍA (DISEÑO UNIFICADO) */}
+            <Modal
+                isOpen={modalOpen}
+                onClose={handleCloseModal}
+                title={modalMode === 'create' ? 'Registrar Estantería' : 'Editar Estantería'}
+                subtitle={modalMode === 'create' ? 'Registrar nueva estantería en el sistema' : 'Actualizar información de la estantería'}
+                maxWidth="max-w-2xl"
+                disabled={submitting}
+            >
+                        <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-6">
                             {/* Campo: Nombre */}
-                            <div className="mb-6">
-                                <label className="block font-semibold mb-2 text-slate-800 text-sm">
-                                    Nombre de la Estantería:
+                            <div>
+                                <label className="block text-xs font-bold text-blue-900 uppercase tracking-wide mb-1.5">
+                                    🗄️ Nombre de la Estantería <span className="text-red-500">*</span>
                                 </label>
                                 <input
                                     type="text"
                                     value={nombre}
                                     onChange={(e) => setNombre(e.target.value)}
                                     placeholder="Ingresa el nombre de la estantería..."
-                                    className="bg-blue-100 border-none rounded-xl p-3 w-full text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm"
+                                    className="w-full bg-[#f0f5ff] border border-blue-200/60 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
                                     required
                                     autoFocus
                                     disabled={submitting}
                                 />
                                 {formErrors.nombre && (
-                                    <p className="mt-1 text-sm text-red-500">{formErrors.nombre[0]}</p>
+                                    <p className="mt-1 text-xs text-red-500 font-semibold">{formErrors.nombre[0]}</p>
                                 )}
                             </div>
 
@@ -651,52 +660,40 @@ export default function EstanteriasManagement() {
                                 )}
                             </div>
 
-                            {/* Botones de acción (Diseño exacto de create de bienes_publicos) */}
-                            <div className="flex items-center justify-between gap-4 pt-6 border-t border-slate-200">
+                            {/* Botones de acción */}
+                            <div className="flex items-center justify-between gap-4 pt-5 border-t border-slate-200 mt-6">
                                 <button
                                     type="button"
                                     onClick={handleCloseModal}
                                     disabled={submitting}
-                                    className="btn-save inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-white transition-all duration-300 disabled:opacity-60 text-sm hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer shadow-md"
-                                    style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)'
-                                    }}
+                                    className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
                                 >
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" className="mr-1 fill-white" viewBox="0 0 24 24">
-                                        <path d="M11 7.05V4a1 1 0 0 0-1-1 1 1 0 0 0-.7.29l-7 7a1 1 0 0 0 0 1.42l7 7A1 1 0 0 0 11 18v-3.1h.85a10.89 10.89 0 0 1 8.36 3.72 1 1 0 0 0 1.11.35A1 1 0 0 0 22 18c0-9.12-8.08-10.68-11-10.95zm.85 5.83a14.74 14.74 0 0 0-2 .13A1 1 0 0 0 9 14v1.59L4.42 11 9 6.41V8a1 1 0 0 0 1 1c.91 0 8.11.2 9.67 6.43a13.07 13.07 0 0 0-7.82-2.55z"></path>
-                                    </svg>
-                                    <span>Regresar</span>
+                                    Regresar
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={submitting}
-                                    className="btn-save inline-flex items-center justify-center gap-2 px-8 py-3 text-sm font-bold text-white rounded-xl shadow-md transition-all duration-300 disabled:opacity-50 hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer"
+                                    className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white transition-all duration-300 shadow-md hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer flex items-center gap-2 disabled:opacity-50"
                                     style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)'
+                                        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
                                     }}
                                 >
                                     {submitting ? (
                                         <>
-                                            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                                             <span>Guardando...</span>
                                         </>
                                     ) : (
                                         <>
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" className="mr-1" viewBox="0 0 24 24" style={{ fill: 'rgba(255, 255, 255, 1)' }}>
-                                                <path d="M5 21h14a2 2 0 0 0 2-2V8a1 1 0 0 0-.29-.71l-4-4A1 1 0 0 0 16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2zm10-2H9v-5h6zM13 7h-2V5h2zM5 5h2v4h8V5h.59L19 8.41V19h-2v-5a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v5H5z"></path>
-                                            </svg>
-                                            <span>{modalMode === 'create' ? 'Guardar Estantería' : 'Actualizar Estantería'}</span>
+                                            <span>💾</span>
+                                            <span>{modalMode === 'create' ? 'Guardar' : 'Actualizar'}</span>
                                         </>
                                     )}
                                 </button>
                             </div>
                         </form>
-                    </div>
-                </div>,
-                document.body
-            )}
+            </Modal>
         </div>
     );
 }

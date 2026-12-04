@@ -12,6 +12,8 @@ import TipoConsumiblesManagement from './components/administracion/TipoConsumibl
 import ImpresorasManagement from './components/administracion/ImpresorasManagement';
 import TipoImpresorasManagement from './components/administracion/TipoImpresorasManagement';
 import DigitalizacionDocumentos from './components/gestion_humana/DigitalizacionDocumentos';
+import AreaAdscritaManagement from './components/gestion_humana/AreaAdscritaManagement';
+import TipoDocumentosManagement from './components/gestion_humana/TipoDocumentosManagement';
 import UsersManagement from './components/gtic/UsersManagement';
 import RolesManagement from './components/gtic/RolesManagement';
 import PermisosManagement from './components/gtic/PermisosManagement';
@@ -33,6 +35,7 @@ import GerenciasManagement from './components/administracion/GerenciasManagement
 import SalidaImpresorasManagement from './components/administracion/SalidaImpresorasManagement';
 import SalidaAlmacenManagement from './components/administracion/SalidaAlmacenManagement';
 import { downloadWithProgress } from './utils/downloadWithProgress';
+import { initSearchableSelect, syncSearchableSelect } from './utils/searchableSelectDom';
 
 // Interceptor global para cualquier enlace o select de descarga/exportación (PDF, Excel, Imagen)
 let interceptorInitialized = false;
@@ -201,9 +204,13 @@ function initReactRoots() {
     mountComponent('GerenciasManagement', GerenciasManagement);
     mountById('gerencias-root', GerenciasManagement);
 
-    // OGH: Digitalización de Documentos
+    // OGH: Digitalización de Documentos, Área Adscrita, Tipo de Documentos
     mountComponent('DigitalizacionDocumentos', DigitalizacionDocumentos);
     mountById('digitalizacion-documentos-root', DigitalizacionDocumentos);
+    mountComponent('AreaAdscritaManagement', AreaAdscritaManagement);
+    mountById('area-adscrita-root', AreaAdscritaManagement);
+    mountComponent('TipoDocumentosManagement', TipoDocumentosManagement);
+    mountById('tipo-documentos-root', TipoDocumentosManagement);
 
     // Documentos & Selectores auxiliares
     mountComponent('DocumentViewer', DocumentViewer);
@@ -211,6 +218,11 @@ function initReactRoots() {
 
     // Notification Center (si existe el elemento)
     mountById('react-notification-center', NotificationCenter);
+
+    // Selectores Blade mejorados con buscador interactivo
+    document.querySelectorAll('select[data-searchable="true"]').forEach((el) => {
+        initSearchableSelect(el);
+    });
 }
 
 if (typeof document !== 'undefined') {
@@ -231,6 +243,8 @@ if (typeof document !== 'undefined') {
 
 // Exportar componentes para uso global
 if (typeof window !== 'undefined') {
+    window.initSearchableSelect = initSearchableSelect;
+    window.syncSearchableSelect = syncSearchableSelect;
     window.ReactComponents = {
         ActivityLog,
         UsersManagement,
@@ -241,6 +255,8 @@ if (typeof window !== 'undefined') {
         SalidasOficinas,
         Consumibles,
         DigitalizacionDocumentos,
+        AreaAdscritaManagement,
+        TipoDocumentosManagement,
         DocumentosManagement,
         EstanteriasManagement,
         CategoriasManagement,
@@ -321,6 +337,8 @@ export default {
     SalidasOficinas,
     Consumibles,
     DigitalizacionDocumentos,
+    AreaAdscritaManagement,
+    TipoDocumentosManagement,
     DocumentosManagement,
     EstanteriasManagement,
     CategoriasManagement,

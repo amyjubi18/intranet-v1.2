@@ -801,11 +801,11 @@ export default function ConsumiblesManagement() {
                     }}
                 >
                     <div
-                        className="bg-white rounded-3xl shadow-2xl border border-white/20 w-full max-w-2xl overflow-hidden transform transition-all animate-modal-content my-8"
+                        className="bg-white rounded-3xl shadow-2xl border border-white/20 w-full max-w-2xl transform transition-all animate-modal-content my-8"
                         onClick={(e) => e.stopPropagation()}
                     >
                         {/* Cabecera del Modal */}
-                        <div className="bg-gradient-to-r from-blue-950 via-blue-900 to-indigo-900 px-6 py-5 text-white flex items-center justify-between">
+                        <div className="bg-gradient-to-r from-blue-950 via-blue-900 to-indigo-900 px-6 py-5 text-white rounded-t-3xl flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-md flex items-center justify-center text-lg border border-white/10">
                                     🖨️
@@ -832,7 +832,7 @@ export default function ConsumiblesManagement() {
                         </div>
 
                         {/* Formulario */}
-                        <form onSubmit={handleSubmit} className="p-6 space-y-5 max-h-[calc(85vh-120px)] overflow-y-auto">
+                        <form onSubmit={handleSubmit} className="p-6 space-y-5">
                             {/* Nombre del Consumible */}
                             <div>
                                 <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">
@@ -857,25 +857,21 @@ export default function ConsumiblesManagement() {
                             {/* Impresora Compatible & Preview */}
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
                                 <div className="md:col-span-2">
-                                    <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">
-                                        Impresora Compatible <span className="text-red-500">*</span>
-                                    </label>
-                                    <select
-                                        value={formData.impresora_id}
-                                        onChange={(e) => setFormData({ ...formData, impresora_id: e.target.value })}
+                                    <SearchableSelect
+                                        label="🖨️ Impresora Compatible"
+                                        icon="🖨️"
                                         required
-                                        className="w-full px-4 py-2.5 text-xs font-semibold bg-blue-50/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800"
-                                    >
-                                        <option value="">Seleccione una impresora...</option>
-                                        {(catalogs.impresoras || []).map(imp => (
-                                            <option key={imp.id} value={imp.id}>
-                                                {imp.impresora}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {formErrors.impresora_id && (
-                                        <p className="text-[11px] text-red-500 mt-1 font-semibold">{formErrors.impresora_id[0]}</p>
-                                    )}
+                                        allLabel={null}
+                                        placeholder="Seleccione una impresora..."
+                                        options={(catalogs.impresoras || []).map(imp => ({
+                                            id: imp.id,
+                                            label: imp.impresora
+                                        }))}
+                                        value={formData.impresora_id}
+                                        onChange={(val) => setFormData({ ...formData, impresora_id: val })}
+                                        error={formErrors.impresora_id?.[0]}
+                                        disabled={submitting}
+                                    />
                                 </div>
 
                                 {/* Preview de imagen de impresora */}
@@ -898,47 +894,39 @@ export default function ConsumiblesManagement() {
                             {/* Tipo Impresora / Fabricante & Tipo Consumible / Color */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">
-                                        Tipo Impresora / Fabricante <span className="text-red-500">*</span>
-                                    </label>
-                                    <select
-                                        value={formData.fabricante_id}
-                                        onChange={(e) => setFormData({ ...formData, fabricante_id: e.target.value })}
+                                    <SearchableSelect
+                                        label="🏷️ Tipo Impresora / Fabricante"
+                                        icon="🏷️"
                                         required
-                                        className="w-full px-4 py-2.5 text-xs font-semibold bg-blue-50/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800"
-                                    >
-                                        <option value="">Seleccione un fabricante...</option>
-                                        {(catalogs.fabricantes || []).map(f => (
-                                            <option key={f.id} value={f.id}>
-                                                {f.fabricante}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {formErrors.fabricante_id && (
-                                        <p className="text-[11px] text-red-500 mt-1 font-semibold">{formErrors.fabricante_id[0]}</p>
-                                    )}
+                                        allLabel={null}
+                                        placeholder="Seleccione un fabricante..."
+                                        options={(catalogs.fabricantes || []).map(f => ({
+                                            id: f.id,
+                                            label: f.fabricante
+                                        }))}
+                                        value={formData.fabricante_id}
+                                        onChange={(val) => setFormData({ ...formData, fabricante_id: val })}
+                                        error={formErrors.fabricante_id?.[0]}
+                                        disabled={submitting}
+                                    />
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">
-                                        Tipo Consumible / Color <span className="text-red-500">*</span>
-                                    </label>
-                                    <select
-                                        value={formData.colore_id}
-                                        onChange={(e) => setFormData({ ...formData, colore_id: e.target.value })}
+                                    <SearchableSelect
+                                        label="🎨 Tipo Consumible / Color"
+                                        icon="🎨"
                                         required
-                                        className="w-full px-4 py-2.5 text-xs font-semibold bg-blue-50/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800"
-                                    >
-                                        <option value="">Seleccione un color...</option>
-                                        {(catalogs.colores || []).map(c => (
-                                            <option key={c.id} value={c.id}>
-                                                {c.colore}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {formErrors.colore_id && (
-                                        <p className="text-[11px] text-red-500 mt-1 font-semibold">{formErrors.colore_id[0]}</p>
-                                    )}
+                                        allLabel={null}
+                                        placeholder="Seleccione un color..."
+                                        options={(catalogs.colores || []).map(c => ({
+                                            id: c.id,
+                                            label: c.colore
+                                        }))}
+                                        value={formData.colore_id}
+                                        onChange={(val) => setFormData({ ...formData, colore_id: val })}
+                                        error={formErrors.colore_id?.[0]}
+                                        disabled={submitting}
+                                    />
                                 </div>
                             </div>
 

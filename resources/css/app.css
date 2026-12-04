@@ -1028,6 +1028,22 @@ div.swal2-popup.swal2-hide,
   transform: scale(0.98);
 }
 
+/* Animación global fadeIn para paneles, tarjetas y filtros avanzados */
+@keyframes appFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: appFadeIn 0.35s cubic-bezier(0.4, 0.0, 0.2, 1) both;
+}
+
 select {
   transition: all 0.28s var(--select-cubic-out) !important;
 }

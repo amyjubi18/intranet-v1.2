@@ -13,7 +13,7 @@ class CondicionController extends Controller
     {
         abort_if(Gate::denies('condicion_index'), 403);
 
-        $search = trim($request->get('search', ''));
+        $search = trim($request->get('busqueda', $request->get('search', '')));
         $sort = $request->get('sort', 'condicion');
         $direction = $request->get('direction', 'asc');
 
@@ -25,6 +25,10 @@ class CondicionController extends Controller
         $query = DB::table('condicions')
             ->select('id', 'condicion');
 
+        if ($request->filled('condicion_id')) {
+            $query->where('id', $request->condicion_id);
+        }
+
         if (!empty($search)) {
             $query->where('condicion', 'LIKE', '%' . $search . '%');
         }
@@ -32,11 +36,14 @@ class CondicionController extends Controller
         $condicions = $query->orderBy($sort, $direction)
             ->paginate(15);
 
+        $all_condiciones = DB::table('condicions')->select('id', 'condicion')->orderBy('condicion', 'asc')->get();
+
         if ($request->wantsJson() || $request->is('api/*') || $request->ajax()) {
             return response()->json([
                 'status' => 200,
                 'data' => [
                     'condicions' => $condicions,
+                    'all_condiciones' => $all_condiciones,
                     'permissions' => [
                         'can_create' => Gate::allows('condicion_create'),
                         'can_edit' => Gate::allows('condicion_edit'),

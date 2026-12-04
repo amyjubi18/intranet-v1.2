@@ -292,7 +292,7 @@
                     id="drawerDistFilters"
                     class="grid transition-all duration-500 ease-in-out grid-rows-[0fr] opacity-0 invisible mt-0 pointer-events-none"
                 >
-                    <div class="min-h-0 overflow-hidden transition-all duration-300">
+                    <div id="drawerDistFiltersInner" class="min-h-0 overflow-hidden transition-all duration-300">
                         <form method="GET" action="{{ route('administracion.distribucion_almacenamiento_impresoras.index') }}">
                             @if(request('busqueda')) <input type="hidden" name="busqueda" value="{{ request('busqueda') }}"> @endif
                             <div class="p-5 bg-gradient-to-br from-blue-50/70 to-slate-50/90 rounded-2xl border border-blue-100 shadow-md relative z-40 overflow-visible space-y-4">
@@ -300,7 +300,7 @@
                                     <!-- Gerencia -->
                                     <div>
                                         <label class="block text-xs font-semibold text-blue-900 mb-1.5">🏢 Gerencia</label>
-                                        <select name="gerencia" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
+                                        <select name="gerencia" data-searchable="true" data-icon="🏢" data-all-label="Todas las gerencias" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
                                             <option value="">Todas las gerencias</option>
                                             @foreach($gerencias->sortBy('gerencia') as $g)
                                                 <option value="{{ $g->id }}" {{ request('gerencia') == $g->id ? 'selected' : '' }}>
@@ -313,7 +313,7 @@
                                     <!-- Área -->
                                     <div>
                                         <label class="block text-xs font-semibold text-blue-900 mb-1.5">📂 Área</label>
-                                        <select name="area" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
+                                        <select name="area" data-searchable="true" data-icon="📂" data-all-label="Todas las áreas" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
                                             <option value="">Todas las áreas</option>
                                             @foreach($areas->sortBy('area') as $a)
                                                 <option value="{{ $a->id }}" {{ request('area') == $a->id ? 'selected' : '' }}>
@@ -326,7 +326,7 @@
                                     <!-- Consumible -->
                                     <div>
                                         <label class="block text-xs font-semibold text-blue-900 mb-1.5">📦 Consumible</label>
-                                        <select name="cartucho" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
+                                        <select name="cartucho" data-searchable="true" data-icon="📦" data-all-label="Todos los consumibles" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
                                             <option value="">Todos los consumibles</option>
                                             @foreach($cartuchos as $c)
                                                 <option value="{{ $c->id }}" {{ request('cartucho') == $c->id ? 'selected' : '' }}>
@@ -339,7 +339,7 @@
                                     <!-- Impresora -->
                                     <div>
                                         <label class="block text-xs font-semibold text-blue-900 mb-1.5">🖨️ Impresora</label>
-                                        <select name="impresora" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
+                                        <select name="impresora" data-searchable="true" data-icon="🖨️" data-all-label="Todas las impresoras" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
                                             <option value="">Todas las impresoras</option>
                                             @foreach($impresoras as $imp)
                                                 <option value="{{ $imp->id }}" {{ request('impresora') == $imp->id ? 'selected' : '' }}>
@@ -352,7 +352,7 @@
                                     <!-- Color -->
                                     <div>
                                         <label class="block text-xs font-semibold text-blue-900 mb-1.5">🎨 Color</label>
-                                        <select name="colore" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
+                                        <select name="colore" data-searchable="true" data-icon="🎨" data-all-label="Todos los colores" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
                                             <option value="">Todos los colores</option>
                                             @foreach($colores as $col)
                                                 <option value="{{ $col->id }}" {{ request('colore') == $col->id ? 'selected' : '' }}>
@@ -365,7 +365,7 @@
                                     <!-- Tipo de Impresora (Fabricante) -->
                                     <div>
                                         <label class="block text-xs font-semibold text-blue-900 mb-1.5">🏷️ Tipo de Impresora</label>
-                                        <select name="fabricante" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
+                                        <select name="fabricante" data-searchable="true" data-icon="🏷️" data-all-label="Todos los fabricantes" onchange="this.form.submit()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none cursor-pointer">
                                             <option value="">Todos los fabricantes</option>
                                             @foreach($tiposConsumible as $tc)
                                                 <option value="{{ $tc->id }}" {{ request('fabricante') == $tc->id ? 'selected' : '' }}>
@@ -608,12 +608,12 @@
     <!-- Modal de Creación de Distribución -->
     <div
         id="modalCrearDistribucion"
-        class="fixed inset-0 z-[99999999] hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-md animate-modal-backdrop"
+        class="fixed inset-0 z-[99999999] hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-md animate-modal-backdrop overflow-y-auto"
         style="display: none;"
         onclick="if(event.target === this) closeDistCreate()"
     >
         <div
-            class="modal-content animate-modal-expand bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[92vh] overflow-y-auto"
+            class="modal-content animate-modal-expand bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-xl my-auto"
             onclick="event.stopPropagation()"
         >
             <div
@@ -648,6 +648,9 @@
                     <select
                         name="almacenamiento_impresora_id"
                         id="create_dist_almacen_id"
+                        data-searchable="true"
+                        data-icon="🖨️"
+                        data-placeholder="Seleccione Consumible Disponible..."
                         onchange="onDistAlmacenChange(this.value, 'create_dist_')"
                         class="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all border-white/20 cursor-pointer"
                         required
@@ -668,6 +671,10 @@
                         </label>
                         <select
                             id="create_dist_area_id"
+                            data-searchable="true"
+                            data-icon="📍"
+                            data-all-label="Todas las áreas / Filtrar gerencias"
+                            data-placeholder="Todas las áreas / Filtrar gerencias"
                             onchange="onDistAreaChange(this.value, 'create_dist_')"
                             class="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all border-white/20 cursor-pointer"
                         >
@@ -685,6 +692,9 @@
                         <select
                             name="gerencia_id"
                             id="create_dist_gerencia_id"
+                            data-searchable="true"
+                            data-icon="🏢"
+                            data-placeholder="Seleccione Gerencia..."
                             onchange="onDistGerenciaChange(this.value, 'create_dist_')"
                             class="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all border-white/20 cursor-pointer"
                             required
@@ -738,12 +748,12 @@
     <!-- Modal de Edición de Distribución -->
     <div
         id="modalEditarDistribucion"
-        class="fixed inset-0 z-[99999999] hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-md animate-modal-backdrop"
+        class="fixed inset-0 z-[99999999] hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-md animate-modal-backdrop overflow-y-auto"
         style="display: none;"
         onclick="if(event.target === this) closeDistEdit()"
     >
         <div
-            class="modal-content animate-modal-expand bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[92vh] overflow-y-auto"
+            class="modal-content animate-modal-expand bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-xl my-auto"
             onclick="event.stopPropagation()"
         >
             <div
@@ -779,6 +789,9 @@
                     <select
                         name="almacenamiento_impresora_id"
                         id="edit_dist_almacen_id"
+                        data-searchable="true"
+                        data-icon="🖨️"
+                        data-placeholder="Seleccione Consumible Disponible..."
                         onchange="onDistAlmacenChange(this.value, 'edit_dist_')"
                         class="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all border-white/20 cursor-pointer"
                         required
@@ -799,6 +812,10 @@
                         </label>
                         <select
                             id="edit_dist_area_id"
+                            data-searchable="true"
+                            data-icon="📍"
+                            data-all-label="Todas las áreas / Filtrar gerencias"
+                            data-placeholder="Todas las áreas / Filtrar gerencias"
                             onchange="onDistAreaChange(this.value, 'edit_dist_')"
                             class="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all border-white/20 cursor-pointer"
                         >
@@ -816,6 +833,9 @@
                         <select
                             name="gerencia_id"
                             id="edit_dist_gerencia_id"
+                            data-searchable="true"
+                            data-icon="🏢"
+                            data-placeholder="Seleccione Gerencia..."
                             onchange="onDistGerenciaChange(this.value, 'edit_dist_')"
                             class="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all border-white/20 cursor-pointer"
                             required
@@ -1124,6 +1144,7 @@
             if (areaId && !currentStillVisible && gerSelect.value) {
                 gerSelect.value = '';
             }
+            window.syncSearchableSelect?.(gerSelect);
         }
 
         function onDistGerenciaChange(gerenciaId, prefix) {
@@ -1132,6 +1153,7 @@
             const g = (window.distGerencias || []).find(x => String(x.id) === String(gerenciaId));
             if (g && g.area_id) {
                 areaSelect.value = g.area_id;
+                window.syncSearchableSelect?.(areaSelect);
             }
         }
 
@@ -1142,6 +1164,9 @@
                 m.classList.add('flex');
                 m.style.display = 'flex';
                 document.body.style.overflow = 'hidden';
+                ['create_dist_almacen_id', 'create_dist_area_id', 'create_dist_gerencia_id'].forEach(id => {
+                    window.syncSearchableSelect?.('#' + id);
+                });
             }
         }
 
@@ -1168,18 +1193,24 @@
 
             const setVal = (id, val) => {
                 const el = document.getElementById(id);
-                if (el) el.value = val !== undefined && val !== null ? val : '';
+                if (el) {
+                    el.value = val !== undefined && val !== null ? val : '';
+                    window.syncSearchableSelect?.(el);
+                }
             };
 
             setVal('edit_dist_almacen_id', item.almacenamiento_impresora_id);
-            setVal('edit_dist_gerencia_id', item.gerencia_id);
-            setVal('edit_dist_unidades_asignadas', item.unidades_asignadas);
-
-            // Relacionar gerencia con area
+            // Relacionar gerencia con area primero para que no oculte la gerencia
             const g = (window.distGerencias || []).find(x => String(x.id) === String(item.gerencia_id));
             if (g && g.area_id) {
                 setVal('edit_dist_area_id', g.area_id);
+                onDistAreaChange(g.area_id, 'edit_dist_');
+            } else {
+                setVal('edit_dist_area_id', '');
+                onDistAreaChange('', 'edit_dist_');
             }
+            setVal('edit_dist_gerencia_id', item.gerencia_id);
+            setVal('edit_dist_unidades_asignadas', item.unidades_asignadas);
 
             onDistAlmacenChange(item.almacenamiento_impresora_id, 'edit_dist_');
 
@@ -1201,6 +1232,7 @@
 
         function toggleDistFilters() {
             const drawer = document.getElementById('drawerDistFilters');
+            const inner = document.getElementById('drawerDistFiltersInner');
             const arrow = document.getElementById('arrowDistFilters');
             if (!drawer) return;
 
@@ -1208,14 +1240,15 @@
             if (isOpen) {
                 drawer.classList.remove('grid-rows-[1fr]', 'opacity-100', 'mt-3', 'visible');
                 drawer.classList.add('grid-rows-[0fr]', 'opacity-0', 'invisible', 'mt-0', 'pointer-events-none');
+                if (inner) { inner.classList.remove('overflow-visible'); inner.classList.add('overflow-hidden'); }
                 if (arrow) arrow.classList.remove('rotate-180');
             } else {
                 drawer.classList.remove('grid-rows-[0fr]', 'opacity-0', 'invisible', 'mt-0', 'pointer-events-none');
                 drawer.classList.add('grid-rows-[1fr]', 'opacity-100', 'mt-3', 'visible');
+                if (inner) { inner.classList.remove('overflow-hidden'); inner.classList.add('overflow-visible'); }
                 if (arrow) arrow.classList.add('rotate-180');
             }
         }
     </script>
-</script>
 </x-app-layout>
 @endcan

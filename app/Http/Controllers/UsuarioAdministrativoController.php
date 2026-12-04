@@ -13,7 +13,7 @@ class UsuarioAdministrativoController extends Controller
     {
         abort_if(Gate::denies('usuario_administrativo_index'), 403);
 
-        $search = trim($request->get('search', ''));
+        $search = trim($request->get('busqueda', $request->get('search', '')));
         $sort = $request->get('sort', 'usuario_administrativo');
         $direction = $request->get('direction', 'asc');
 
@@ -25,11 +25,11 @@ class UsuarioAdministrativoController extends Controller
         $query = UsuarioAdministrativo::query()->with('unidad_administrativa');
 
         // Filtros específicos
-        if ($request->has('usuario') && $request->usuario) {
-            $query->where('id', $request->usuario);
+        if ($request->filled('usuario_id') || $request->filled('usuario')) {
+            $query->where('id', $request->input('usuario_id', $request->input('usuario')));
         }
-        if ($request->has('unidad') && $request->unidad) {
-            $query->where('unidad_administrativa_id', $request->unidad);
+        if ($request->filled('unidad_id') || $request->filled('unidad')) {
+            $query->where('unidad_administrativa_id', $request->input('unidad_id', $request->input('unidad')));
         }
 
         // Búsqueda en tiempo real
@@ -44,7 +44,7 @@ class UsuarioAdministrativoController extends Controller
 
         $usuario_administrativos = $query->orderBy($sort, $direction)->paginate(15);
 
-        $todosLosUsuariosAdministrativos = UsuarioAdministrativo::orderBy('usuario_administrativo', 'asc')->get(['id', 'usuario_administrativo']);
+        $todosLosUsuariosAdministrativos = UsuarioAdministrativo::orderBy('usuario_administrativo', 'asc')->get(['id', 'usuario_administrativo', 'unidad_administrativa_id']);
         $todasLasUnidadAdministrativas = UnidadAdministrativa::orderBy('name', 'asc')->get(['id', 'name']);
 
         if ($request->wantsJson() || $request->is('api/*') || $request->ajax()) {

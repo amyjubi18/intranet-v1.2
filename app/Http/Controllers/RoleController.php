@@ -14,14 +14,27 @@ class RoleController extends Controller
     public function index(Request $request)
     {
         /*  abort_if(Gate::denies('role_index'), 403);  */
-        $search = $request->get('search', '');
+        $search = trim($request->get('search', '') ?: $request->get('busqueda', ''));
         $sort = $request->get('sort', 'name');
         $direction = $request->get('direction', 'asc');
 
-        // Validar dirección
+        // Validar dirección y ordenamiento
         $direction = in_array($direction, ['asc', 'desc']) ? $direction : 'asc';
+        $allowedSorts = ['id', 'name', 'created_at'];
+        $sort = in_array($sort, $allowedSorts) ? $sort : 'name';
 
         $query = Role::query()->with('permissions');
+
+        if ($request->filled('role_id')) {
+            $query->where('id', $request->role_id);
+        }
+
+        if ($request->filled('permission_id')) {
+            $permissionId = $request->permission_id;
+            $query->whereHas('permissions', function ($q) use ($permissionId) {
+                $q->where('permissions.id', $permissionId);
+            });
+        }
 
         if ($search) {
             $query->where(function($q) use ($search) {
@@ -33,6 +46,7 @@ class RoleController extends Controller
         }
 
         $roles = $query->orderBy($sort, $direction)->paginate(15)->appends($request->query());
+        $all_roles = Role::orderBy('name', 'asc')->get(['id', 'name']);
 
         if ($request->wantsJson() || $request->is('api/*')) {
             return response()->json([
@@ -40,6 +54,7 @@ class RoleController extends Controller
                 'success' => true,
                 'data' => [
                     'roles' => $roles,
+                    'all_roles' => $all_roles,
                     'available_permissions' => Permission::orderBy('name')->get(['id', 'name']),
                     'permissions' => [
                         'can_create' => auth()->user()?->can('role_create') ?? true,

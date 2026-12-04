@@ -13,7 +13,7 @@ class ColorController extends Controller
     {
         abort_if(Gate::denies('color_index'), 403);
 
-        $search = trim($request->get('search', ''));
+        $search = trim($request->get('busqueda', $request->get('search', '')));
         $sort = $request->get('sort', 'color');
         $direction = $request->get('direction', 'asc');
 
@@ -25,6 +25,10 @@ class ColorController extends Controller
         $query = DB::table('colors')
             ->select('id', 'color', 'codigo_hex');
 
+        if ($request->filled('color_id')) {
+            $query->where('id', $request->color_id);
+        }
+
         if (!empty($search)) {
             $query->where('color', 'LIKE', '%' . $search . '%');
         }
@@ -32,11 +36,14 @@ class ColorController extends Controller
         $colors = $query->orderBy($sort, $direction)
             ->paginate(15);
 
+        $all_colors = DB::table('colors')->select('id', 'color', 'codigo_hex')->orderBy('color', 'asc')->get();
+
         if ($request->wantsJson() || $request->is('api/*') || $request->ajax()) {
             return response()->json([
                 'status' => 200,
                 'data' => [
                     'colors' => $colors,
+                    'all_colors' => $all_colors,
                     'permissions' => [
                         'can_create' => Gate::allows('color_create'),
                         'can_edit' => Gate::allows('color_edit'),

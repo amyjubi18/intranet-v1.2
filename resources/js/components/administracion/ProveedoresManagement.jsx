@@ -1,9 +1,12 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import Swal from 'sweetalert2';
+import SearchableSelect from '../ui/SearchableSelect';
+import Pagination from '../ui/Pagination';
 
 export default function ProveedoresManagement() {
     const [proveedores, setProveedores] = useState([]);
+    const [allProveedores, setAllProveedores] = useState([]);
     const [pagination, setPagination] = useState({
         current_page: 1,
         last_page: 1,
@@ -13,6 +16,7 @@ export default function ProveedoresManagement() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [search, setSearch] = useState('');
+    const [proveedorFilter, setProveedorFilter] = useState('');
     const [sortDirection, setSortDirection] = useState('asc');
     const [permissions, setPermissions] = useState({
         can_create: true,
@@ -51,6 +55,10 @@ export default function ProveedoresManagement() {
                 direction: sortDirection
             });
             if (search.trim()) params.append('search', search.trim());
+            if (proveedorFilter) {
+                params.append('proveedor_id', proveedorFilter);
+                params.append('proveedor', proveedorFilter);
+            }
 
             const res = await fetch(`/administracion/proveedores?${params.toString()}`, {
                 headers: {
@@ -78,6 +86,10 @@ export default function ProveedoresManagement() {
                 per_page: resData.per_page || 15
             });
 
+            if (json.data?.all_proveedores) {
+                setAllProveedores(json.data.all_proveedores);
+            }
+
             if (json.data?.permissions) {
                 setPermissions(json.data.permissions);
             }
@@ -87,14 +99,31 @@ export default function ProveedoresManagement() {
         } finally {
             setLoading(false);
         }
-    }, [search, sortDirection]);
+    }, [search, proveedorFilter, sortDirection]);
 
     useEffect(() => {
         const timer = setTimeout(() => {
             fetchProveedores(1);
-        }, 300);
+        }, 250);
         return () => clearTimeout(timer);
-    }, [search, sortDirection, fetchProveedores]);
+    }, [search, proveedorFilter, sortDirection, fetchProveedores]);
+
+    // Opciones para Select Filtrable
+    const proveedorOptions = useMemo(() => {
+        const source = allProveedores.length > 0 ? allProveedores : proveedores;
+        return source.map(p => ({
+            id: p.id,
+            label: p.proveedor,
+            badge: 'Proveedor'
+        }));
+    }, [allProveedores, proveedores]);
+
+    const clearFilters = () => {
+        setSearch('');
+        setProveedorFilter('');
+    };
+
+    const hasActiveFilters = Boolean(search || proveedorFilter);
 
     // Abrir modal de creación
     const handleOpenCreate = () => {
@@ -239,71 +268,92 @@ export default function ProveedoresManagement() {
 
     return (
         <div className="w-full">
-            {/* Filtros y controles */}
-            <div className="sticky top-0 z-10 px-6 mb-6">
+            {/* Filtros y controles (Diseño institucional idéntico a TipoConsumibles y Artículos) */}
+            <div className="sticky top-0 z-30 px-6 mb-6">
                 <div className="p-6 bg-white border border-white/20 backdrop-blur-md rounded-2xl shadow-sm">
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                        <div className="flex flex-wrap items-center gap-4">
-                            {/* Buscador */}
-                            <div className="relative">
+                    <div className="flex flex-col gap-4">
+                        {/* Fila Superior: Buscador Rápido + Botón Crear */}
+                        <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3.5 sm:gap-4 pb-4 border-b border-gray-100">
+                            {/* Buscador de texto libre */}
+                            <div className="relative flex-1 min-w-[260px] max-w-2xl">
+                                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                    🔍
+                                </span>
                                 <input
                                     type="text"
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="🔍 Buscar proveedor..."
-                                    className="w-64 px-4 py-2 text-sm bg-blue-100 border border-white/20 backdrop-blur-md rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                                    placeholder="Buscar proveedor..."
+                                    className="w-full pl-10 pr-10 py-2.5 bg-blue-100/70 border border-transparent rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all shadow-xs"
                                 />
                                 {search && (
                                     <button
                                         type="button"
                                         onClick={() => setSearch('')}
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 font-bold"
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 font-bold text-xs"
+                                        title="Limpiar búsqueda"
                                     >
                                         ✕
                                     </button>
                                 )}
                             </div>
 
-                            {search && (
-                                <button
-                                    type="button"
-                                    onClick={() => setSearch('')}
-                                    className="inline-flex items-center gap-2 px-3 py-2 rounded-xl font-semibold transition-all bg-blue-900 text-white hover:bg-blue-800 active:translate-y-0.5 text-sm cursor-pointer"
-                                >
-                                    🗑️ Limpiar
-                                </button>
-                            )}
-
-                            {/* Selector de ordenamiento */}
-                            <div className="flex items-center gap-1 ml-2">
-                                <span className="text-xs text-gray-500">Ordenar por:</span>
-                                <button
-                                    type="button"
-                                    onClick={() => setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc')}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-lg font-semibold bg-blue-100 text-blue-900 hover:bg-blue-200 transition-colors cursor-pointer"
-                                >
-                                    <span>Nombre</span>
-                                    <span>{sortDirection === 'asc' ? '⬆️' : '⬇️'}</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Botón Nuevo */}
-                        <div className="flex items-center gap-3">
+                            {/* Botón Crear */}
                             {permissions.can_create && (
                                 <button
                                     type="button"
                                     onClick={handleOpenCreate}
-                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 cursor-pointer ml-auto"
-                                style={{
-                                    background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
-                                    boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
-                                }}
+                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 cursor-pointer shrink-0"
+                                    style={{
+                                        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
+                                    }}
                                 >
                                     <span>➕</span>
-                                    Nuevo Proveedor
+                                    <span>Nuevo Proveedor</span>
                                 </button>
                             )}
+                        </div>
+
+                        {/* Fila de Control: Filtro + Limpiar + Ordenar */}
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap flex-1 min-w-[260px]">
+                                {/* Select Filtrable: Proveedor */}
+                                <div className="w-full sm:w-72">
+                                    <SearchableSelect
+                                        options={proveedorOptions}
+                                        value={proveedorFilter}
+                                        onChange={setProveedorFilter}
+                                        placeholder="Todos los proveedores"
+                                        allLabel="Todos los proveedores"
+                                        icon="🚚"
+                                    />
+                                </div>
+
+                                {hasActiveFilters && (
+                                    <button
+                                        type="button"
+                                        onClick={clearFilters}
+                                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 transition-colors cursor-pointer"
+                                    >
+                                        <span>✕</span>
+                                        <span>Limpiar</span>
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Selector de ordenamiento */}
+                            <div className="flex items-center gap-1.5 ml-auto">
+                                <span className="text-xs text-gray-500 font-medium">Ordenar:</span>
+                                <button
+                                    type="button"
+                                    onClick={() => setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc')}
+                                    className="px-2.5 py-1.5 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-bold transition-all cursor-pointer"
+                                    title="Alternar orden A-Z / Z-A"
+                                >
+                                    {sortDirection === 'asc' ? 'A ➜ Z' : 'Z ➜ A'}
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -379,31 +429,13 @@ export default function ProveedoresManagement() {
                 )}
 
                 {/* Paginación */}
-                {pagination.last_page > 1 && (
-                    <div className="flex justify-center mt-8">
-                        <div className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs flex items-center gap-2">
-                            <button
-                                type="button"
-                                onClick={() => fetchProveedores(pagination.current_page - 1)}
-                                disabled={pagination.current_page <= 1}
-                                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-                            >
-                                Anterior
-                            </button>
-                            <span className="text-xs font-bold text-blue-900 px-3">
-                                Página {pagination.current_page} de {pagination.last_page} ({pagination.total} registros)
-                            </span>
-                            <button
-                                type="button"
-                                onClick={() => fetchProveedores(pagination.current_page + 1)}
-                                disabled={pagination.current_page >= pagination.last_page}
-                                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-                            >
-                                Siguiente
-                            </button>
-                        </div>
-                    </div>
-                )}
+                <Pagination
+                    pagination={pagination}
+                    itemCount={proveedores.length}
+                    itemLabel="proveedor(es)"
+                    onPageChange={fetchProveedores}
+                    loading={loading}
+                />
             </div>
 
             {/* Modal Crear / Editar (Portaled a document.body) */}

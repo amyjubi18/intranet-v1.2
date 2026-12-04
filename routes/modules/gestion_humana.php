@@ -20,6 +20,10 @@ Route::middleware(['auth', 'session.timeout', 'prevent.concurrent'])->group(func
         ->parameters(['area_adscrita' => 'area_adscrita']);
 
     // Digitalización de Documentos OGH
+    Route::post('/gestion-humana/digitalizacion_documentos/destroy-multiple', [DigitalizacioneController::class, 'destroyMultiple'])
+        ->name('gestion-humana.digitalizacion_documentos.destroyMultiple');
+    Route::post('/gestion-humana/digitalizacion_documentos/destroy-all', [DigitalizacioneController::class, 'destroyAll'])
+        ->name('gestion-humana.digitalizacion_documentos.destroyAll');
     Route::resource('/gestion-humana/digitalizacion_documentos', DigitalizacioneController::class)
         ->names('gestion-humana.digitalizacion_documentos')
         ->parameters(['digitalizacion_documentos' => 'digitalizacione']);

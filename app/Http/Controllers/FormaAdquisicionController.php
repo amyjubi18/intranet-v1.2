@@ -13,7 +13,7 @@ class FormaAdquisicionController extends Controller
     {
         abort_if(Gate::denies('forma_adquisicion_index'), 403);
 
-        $search = trim($request->get('search', '')) ?: trim($request->get('forma_adquisicion', ''));
+        $search = trim($request->get('busqueda', $request->get('search', ''))) ?: trim($request->get('forma_adquisicion', ''));
         $sort = $request->get('sort', 'forma_adquisicion');
         $direction = $request->get('direction', 'asc');
 
@@ -25,6 +25,12 @@ class FormaAdquisicionController extends Controller
         $query = DB::table('forma_adquisicions')
             ->select('id', 'forma_adquisicion');
 
+        if ($request->filled('forma_id')) {
+            $query->where('id', $request->forma_id);
+        } elseif ($request->filled('forma')) {
+            $query->where('id', $request->forma);
+        }
+
         if (!empty($search)) {
             $query->where('forma_adquisicion', 'LIKE', '%' . $search . '%');
         }
@@ -32,11 +38,14 @@ class FormaAdquisicionController extends Controller
         $forma_adquisicions = $query->orderBy($sort, $direction)
             ->paginate(15);
 
+        $all_formas = DB::table('forma_adquisicions')->select('id', 'forma_adquisicion')->orderBy('forma_adquisicion', 'asc')->get();
+
         if ($request->wantsJson() || $request->is('api/*') || $request->ajax()) {
             return response()->json([
                 'status' => 200,
                 'data' => [
                     'forma_adquisicions' => $forma_adquisicions,
+                    'all_formas' => $all_formas,
                     'permissions' => [
                         'can_create' => Gate::allows('forma_adquisicion_create'),
                         'can_edit' => Gate::allows('forma_adquisicion_edit'),

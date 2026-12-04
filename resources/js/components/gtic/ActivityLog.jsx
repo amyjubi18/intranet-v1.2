@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import Pagination from '../ui/Pagination';
 
 export default function ActivityLog() {
     const [activities, setActivities] = useState([]);
@@ -257,34 +258,15 @@ export default function ActivityLog() {
 
             {/* Pie de Tabla: Paginación y Botón Exportar PDF Original */}
             <div className="mt-4 flex flex-col sm:flex-row justify-between items-center gap-4">
-                <div>
-                    {pagination.last_page > 1 ? (
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                onClick={() => fetchActivities(pagination.current_page - 1)}
-                                disabled={pagination.current_page <= 1}
-                                className="px-3 py-1.5 rounded border border-gray-300 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-40"
-                            >
-                                Anterior
-                            </button>
-                            <span className="text-xs text-gray-600 px-2">
-                                Página {pagination.current_page} de {pagination.last_page} ({pagination.total} registros)
-                            </span>
-                            <button
-                                type="button"
-                                onClick={() => fetchActivities(pagination.current_page + 1)}
-                                disabled={pagination.current_page >= pagination.last_page}
-                                className="px-3 py-1.5 rounded border border-gray-300 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-40"
-                            >
-                                Siguiente
-                            </button>
-                        </div>
-                    ) : (
-                        <span className="text-xs text-gray-500">
-                            Total: {pagination.total} registros
-                        </span>
-                    )}
+                <div className="w-full sm:flex-1">
+                    <Pagination
+                        pagination={pagination}
+                        itemCount={activities.length}
+                        itemLabel="registro(s)"
+                        onPageChange={fetchActivities}
+                        loading={loading}
+                        className="mt-0"
+                    />
                 </div>
 
                 <div className="flex space-x-2">

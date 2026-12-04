@@ -19,17 +19,27 @@ class UnidadMedidaController extends Controller
         // Validar dirección
         $direction = in_array($direction, ['asc', 'desc']) ? $direction : 'asc';
 
-        $unidad_medidas = DB::table('unidad_medidas')
-            ->select('id', 'unidad_medida')
-            ->where('unidad_medida', 'LIKE', '%'.$search.'%')
-            ->orderBy($sort, $direction)
-            ->paginate(15);
+        $query = DB::table('unidad_medidas')->select('id', 'unidad_medida');
+
+        if ($request->filled('unidad_id')) {
+            $query->where('id', $request->unidad_id);
+        } elseif ($request->filled('unidad')) {
+            $query->where('id', $request->unidad);
+        }
+
+        if ($search) {
+            $query->where('unidad_medida', 'LIKE', '%'.$search.'%');
+        }
+
+        $unidad_medidas = $query->orderBy($sort, $direction)->paginate(15);
+        $all_unidades = DB::table('unidad_medidas')->select('id', 'unidad_medida')->orderBy('unidad_medida', 'asc')->get();
 
         if ($request->wantsJson() || $request->is('api/*') || $request->ajax()) {
             return response()->json([
                 'status' => 200,
                 'data' => [
                     'unidad_medidas' => $unidad_medidas,
+                    'all_unidades' => $all_unidades,
                     'permissions' => [
                         'can_create' => Gate::allows('unidad_medida_create'),
                         'can_edit' => Gate::allows('unidad_medida_edit'),

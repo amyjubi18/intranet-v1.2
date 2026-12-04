@@ -13,7 +13,7 @@ class UnidadAdministrativaController extends Controller
     {
         abort_if(Gate::denies('unidad_adminis_index'), 403);
 
-        $search = trim($request->get('search', ''));
+        $search = trim($request->get('busqueda', $request->get('search', '')));
         $sort = $request->get('sort', 'name');
         $direction = $request->get('direction', 'asc');
 
@@ -25,6 +25,12 @@ class UnidadAdministrativaController extends Controller
         $query = DB::table('unidad_administrativas')
             ->select('id', 'name');
 
+        if ($request->filled('unidad_id')) {
+            $query->where('id', $request->unidad_id);
+        } elseif ($request->filled('unidad')) {
+            $query->where('id', $request->unidad);
+        }
+
         if (!empty($search)) {
             $query->where('name', 'LIKE', '%' . $search . '%');
         }
@@ -32,11 +38,14 @@ class UnidadAdministrativaController extends Controller
         $unidad_administrativas = $query->orderBy($sort, $direction)
             ->paginate(15);
 
+        $all_unidades = DB::table('unidad_administrativas')->select('id', 'name')->orderBy('name', 'asc')->get();
+
         if ($request->wantsJson() || $request->is('api/*') || $request->ajax()) {
             return response()->json([
                 'status' => 200,
                 'data' => [
                     'unidad_administrativas' => $unidad_administrativas,
+                    'all_unidades' => $all_unidades,
                     'permissions' => [
                         'can_create' => Gate::allows('unidad_adminis_create'),
                         'can_edit' => Gate::allows('unidad_adminis_edit'),

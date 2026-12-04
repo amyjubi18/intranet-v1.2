@@ -2,158 +2,26 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom';
 import Swal from 'sweetalert2';
 import { downloadWithProgress } from '../../utils/downloadWithProgress';
-
-/**
- * Selector interactivo con autocompletado y diseño Tailwind
- */
-function SearchableSelect({
-    label,
-    options = [],
-    value,
-    onChange,
-    placeholder = 'Seleccionar...',
-    allLabel = 'Todos',
-    icon = '📋',
-    disabled = false,
-    error = null,
-    required = false
-}) {
-    const [isOpen, setIsOpen] = useState(false);
-    const [search, setSearch] = useState('');
-    const containerRef = useRef(null);
-
-    useEffect(() => {
-        function handleClickOutside(event) {
-            if (containerRef.current && !containerRef.current.contains(event.target)) {
-                setIsOpen(false);
-            }
-        }
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
-
-    const filtered = useMemo(() => {
-        if (!search.trim()) return options;
-        const q = search.toLowerCase();
-        return options.filter(opt => {
-            const labelStr = (opt.label || opt.name || opt.text || String(opt.id || '')).toLowerCase();
-            return labelStr.includes(q);
-        });
-    }, [options, search]);
-
-    const selectedOption = options.find(opt => String(opt.id) === String(value));
-
-    return (
-        <div className={`relative w-full ${isOpen ? 'z-[99]' : 'z-20'}`} ref={containerRef}>
-            {label && (
-                <label className="block text-xs font-semibold text-blue-900 mb-1">
-                    {label} {required && <span className="text-red-500">*</span>}
-                </label>
-            )}
-
-            <button
-                type="button"
-                disabled={disabled}
-                onClick={() => !disabled && setIsOpen(!isOpen)}
-                className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold rounded-xl border transition-all text-left ${
-                    disabled
-                        ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-                        : error
-                            ? 'border-red-400 bg-red-50 text-slate-800'
-                            : 'bg-blue-100/70 hover:bg-white text-slate-800 border-white/20 focus:ring-2 focus:ring-blue-600'
-                }`}
-            >
-                <div className="flex items-center gap-2 truncate">
-                    <span className="text-sm flex-shrink-0">{icon}</span>
-                    <span className="truncate">
-                        {selectedOption ? selectedOption.label : <span className="text-slate-400">{placeholder}</span>}
-                    </span>
-                </div>
-                <div className="flex items-center gap-1 flex-shrink-0">
-                    {selectedOption?.badge && (
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${selectedOption.badgeClass || 'bg-blue-100 text-blue-900'}`}>
-                            {selectedOption.badge}
-                        </span>
-                    )}
-                    <span className={`text-slate-400 text-xs transition-transform ${isOpen ? 'rotate-180' : ''}`}>▼</span>
-                </div>
-            </button>
-
-            {error && (
-                <p className="text-[11px] text-red-500 mt-1 font-medium">{error}</p>
-            )}
-
-            {isOpen && (
-                <div className="select-spring-menu absolute z-[100] left-0 mt-1 w-full min-w-[240px] bg-white border border-slate-200 rounded-2xl shadow-2xl p-2.5 ring-1 ring-black/5">
-                    <div className="relative mb-2">
-                        <input
-                            type="text"
-                            autoFocus
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Buscar en la lista..."
-                            className="w-full pl-7 pr-3 py-1.5 text-xs bg-slate-50 rounded-xl border border-slate-200 focus:border-blue-500 focus:bg-white focus:outline-none transition-all"
-                        />
-                        <span className="absolute left-2.5 top-1.5 text-xs text-slate-400">🔍</span>
-                    </div>
-
-                    <div className="max-h-48 overflow-y-auto space-y-1 text-xs pr-0.5">
-                        {allLabel && (
-                            <div
-                                onClick={() => {
-                                    onChange('');
-                                    setIsOpen(false);
-                                    setSearch('');
-                                }}
-                                className={`select-spring-item px-3 py-2 rounded-xl cursor-pointer font-medium transition-all ${
-                                    !value ? 'bg-blue-900 text-white font-bold shadow-xs' : 'text-slate-600 hover:bg-blue-50'
-                                }`}
-                            >
-                                {allLabel}
-                            </div>
-                        )}
-
-                        {filtered.length === 0 ? (
-                            <div className="px-3 py-2 text-center text-xs text-slate-400 font-medium">
-                                Sin coincidencias
-                            </div>
-                        ) : (
-                            filtered.map((opt, idx) => (
-                                <div
-                                    key={opt.id ?? idx}
-                                    onClick={() => {
-                                        onChange(opt.id);
-                                        setIsOpen(false);
-                                        setSearch('');
-                                    }}
-                                    className={`select-spring-item px-3 py-2 rounded-xl cursor-pointer font-medium transition-all flex items-center justify-between gap-2 ${
-                                        String(value) === String(opt.id)
-                                            ? 'bg-blue-900 text-white font-bold shadow-xs'
-                                            : 'text-slate-700 hover:bg-blue-50'
-                                    }`}
-                                >
-                                    <span className="truncate">{opt.label}</span>
-                                    {opt.badge && (
-                                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
-                                            String(value) === String(opt.id)
-                                                ? 'bg-white/20 text-white'
-                                                : opt.badgeClass || 'bg-blue-100 text-blue-900'
-                                        }`}>
-                                            {opt.badge}
-                                        </span>
-                                    )}
-                                </div>
-                            ))
-                        )}
-                    </div>
-                </div>
-            )}
-        </div>
-    );
-}
+import SearchableSelect from '../ui/SearchableSelect';
+import Pagination from '../ui/Pagination';
 
 export default function SalidaAlmacenManagement() {
+    // Datos principales
     const [salidas, setSalidas] = useState([]);
+    const [pagination, setPagination] = useState({
+        current_page: 1,
+        last_page: 1,
+        total: 0,
+        per_page: 10
+    });
+    const [metrics, setMetrics] = useState({
+        totalSalidas: 0,
+        totalSalidasRegistradas: 0,
+        salidasEsteMes: 0,
+        totalItemsSalidos: 0,
+        salidasBajoStock: 0,
+        ultimasFechasSalida: 'N/A'
+    });
     const [catalogs, setCatalogs] = useState({
         cartuchos: [],
         colores: [],
@@ -164,25 +32,13 @@ export default function SalidaAlmacenManagement() {
         almacenamientos: [],
         distribuciones: []
     });
-    const [metrics, setMetrics] = useState({
-        totalSalidas: 0,
-        totalSalidasRegistradas: 0,
-        salidasEsteMes: 0,
-        totalItemsSalidos: 0,
-        salidasBajoStock: 0,
-        ultimasFechasSalida: 'N/A'
-    });
     const [permissions, setPermissions] = useState({
         can_create: true,
         can_edit: true,
         can_destroy: true
     });
-    const [pagination, setPagination] = useState({
-        current_page: 1,
-        last_page: 1,
-        total: 0,
-        per_page: 10
-    });
+
+    // Estados de carga y error
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
@@ -192,6 +48,7 @@ export default function SalidaAlmacenManagement() {
     // Filtros
     const [search, setSearch] = useState('');
     const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+    const [drawerOverflowVisible, setDrawerOverflowVisible] = useState(false);
     const [filterCartucho, setFilterCartucho] = useState('');
     const [filterColore, setFilterColore] = useState('');
     const [filterImpresora, setFilterImpresora] = useState('');
@@ -203,7 +60,7 @@ export default function SalidaAlmacenManagement() {
     const [fechaIngresoDesde, setFechaIngresoDesde] = useState('');
     const [fechaIngresoHasta, setFechaIngresoHasta] = useState('');
 
-    // Modal Crear y Editar
+    // Estado del modal Crear / Editar
     const [modalOpen, setModalOpen] = useState(false);
     const [modalMode, setModalMode] = useState('create'); // 'create' | 'edit'
     const [selectedSalida, setSelectedSalida] = useState(null);
@@ -229,9 +86,20 @@ export default function SalidaAlmacenManagement() {
         };
     }, [modalOpen]);
 
+    // Permitir overflow-visible en el acordeón solo cuando terminó de abrirse para que SearchableSelect no se recorte
+    useEffect(() => {
+        if (showAdvancedFilters) {
+            const timer = setTimeout(() => setDrawerOverflowVisible(true), 350);
+            return () => clearTimeout(timer);
+        } else {
+            setDrawerOverflowVisible(false);
+        }
+    }, [showAdvancedFilters]);
+
     // Conteo de filtros activos
     const activeFiltersCount = useMemo(() => {
         let count = 0;
+        if (search.trim()) count++;
         if (filterCartucho) count++;
         if (filterColore) count++;
         if (filterImpresora) count++;
@@ -241,7 +109,7 @@ export default function SalidaAlmacenManagement() {
         if (fechaDesde || fechaHasta) count++;
         if (fechaIngresoDesde || fechaIngresoHasta) count++;
         return count;
-    }, [filterCartucho, filterColore, filterImpresora, filterFabricante, filterGerencia, filterArea, fechaDesde, fechaHasta, fechaIngresoDesde, fechaIngresoHasta]);
+    }, [search, filterCartucho, filterColore, filterImpresora, filterFabricante, filterGerencia, filterArea, fechaDesde, fechaHasta, fechaIngresoDesde, fechaIngresoHasta]);
 
     // Opciones dinámicas de áreas y gerencias casadas en filtros
     const filterAreasOptions = useMemo(() => {
@@ -265,6 +133,37 @@ export default function SalidaAlmacenManagement() {
             label: `${g.gerencia} (${g.area?.area || 'Sin Área'})`
         })).sort((a, b) => a.label.localeCompare(b.label));
     }, [catalogs.gerencias, filterArea]);
+
+    // Handlers de filtros casados para evitar combinaciones inconsistentes
+    const handleFilterGerenciaChange = (val) => {
+        setFilterGerencia(val);
+        if (val && filterArea) {
+            const ger = (catalogs.gerencias || []).find(g => String(g.id) === String(val));
+            if (ger && ger.area_id && String(ger.area_id) !== String(filterArea)) {
+                setFilterArea('');
+            }
+        }
+    };
+
+    const handleFilterAreaChange = (val) => {
+        setFilterArea(val);
+        if (val && filterGerencia) {
+            const ger = (catalogs.gerencias || []).find(g => String(g.id) === String(filterGerencia));
+            if (ger && String(ger.area_id) !== String(val)) {
+                setFilterGerencia('');
+            }
+        }
+    };
+
+    const handleFilterImpresoraChange = (val) => {
+        setFilterImpresora(val);
+        if (val && filterCartucho) {
+            const cart = (catalogs.cartuchos || []).find(c => String(c.id) === String(filterCartucho));
+            if (cart && String(cart.impresora_id) !== String(val)) {
+                setFilterCartucho('');
+            }
+        }
+    };
 
     // Opciones de consumibles filtrados por impresora
     const filterCartuchosOptions = useMemo(() => {
@@ -307,41 +206,93 @@ export default function SalidaAlmacenManagement() {
         const cartName = selectedAlmacenItem.cartuchos?.cartucho || '';
         const colName = selectedAlmacenItem.colores?.colore || '';
 
-        // Filtrar distribuciones que coincidan con este almacenamiento o sus características
         const matching = (catalogs.distribuciones || []).filter(dist => {
-            if (String(dist.almacenamiento_impresora_id) === String(formData.almacenamiento_impresora_id)) return true;
-            const distImp = dist.almacenamiento_impresora?.impresoras?.impresora || '';
-            const distCart = dist.almacenamiento_impresora?.cartuchos?.cartucho || '';
-            const distCol = dist.almacenamiento_impresora?.colores?.colore || '';
-            return distImp === impName && distCart === cartName && distCol === colName;
+            const dAlm = dist.almacenamiento_impresora;
+            if (!dAlm) return true;
+            if (dist.almacenamiento_impresora_id && String(dist.almacenamiento_impresora_id) === String(formData.almacenamiento_impresora_id)) {
+                return true;
+            }
+            const dImpName = dAlm.impresoras?.impresora || '';
+            const dCartName = dAlm.cartuchos?.cartucho || '';
+            const dColName = dAlm.colores?.colore || '';
+
+            return (
+                (!impName || dImpName === impName) &&
+                (!cartName || dCartName === cartName) &&
+                (!colName || dColName === colName)
+            );
         });
 
-        return matching.map(dist => ({
-            id: dist.id,
-            label: `${dist.gerencia?.gerencia || 'Gerencia'} — Área: ${dist.gerencia?.area?.area || 'N/A'}`,
-            badge: `Asignadas: ${dist.unidades_asignadas}`,
-            badgeClass: 'bg-blue-100 text-blue-900',
-            unidades_asignadas: dist.unidades_asignadas
-        }));
+        const listToUse = matching.length > 0 ? matching : (catalogs.distribuciones || []);
+
+        return listToUse.map(dist => {
+            const gName = dist.gerencia?.gerencia || 'Sin Gerencia';
+            const aName = dist.gerencia?.area?.area || 'Sin Área';
+            return {
+                id: dist.id,
+                label: `${gName} ➔ ${aName}`,
+                badge: `Asignadas: ${dist.unidades_asignadas}`,
+                badgeClass: dist.unidades_asignadas > 0 ? 'bg-blue-100 text-blue-900' : 'bg-slate-100 text-slate-500'
+            };
+        });
     }, [catalogs.distribuciones, formData.almacenamiento_impresora_id, selectedAlmacenItem]);
 
-    // Distribución seleccionada en el modal
-    const selectedDistItem = useMemo(() => {
-        if (!formData.distribucion_almacenamiento_impresora_id) return null;
-        return (catalogs.distribuciones || []).find(d => String(d.id) === String(formData.distribucion_almacenamiento_impresora_id));
-    }, [catalogs.distribuciones, formData.distribucion_almacenamiento_impresora_id]);
-
-    // Máximo stock permitido para la cantidad en el modal
+    // Cálculo del límite máximo de cantidad disponible
     const maxAvailableQuantity = useMemo(() => {
-        if (!selectedDistItem) return 0;
-        let base = Number(selectedDistItem.unidades_asignadas) || 0;
-        if (modalMode === 'edit' && selectedSalida && String(selectedSalida.distribucion_almacenamiento_impresora_id) === String(selectedDistItem.id)) {
-            base += Number(selectedSalida.cantidad) || 0;
+        if (!formData.distribucion_almacenamiento_impresora_id) {
+            return selectedAlmacenItem ? selectedAlmacenItem.unidades_disponibles : 0;
         }
-        return base;
-    }, [selectedDistItem, modalMode, selectedSalida]);
+        const dist = (catalogs.distribuciones || []).find(d => String(d.id) === String(formData.distribucion_almacenamiento_impresora_id));
+        if (!dist) return selectedAlmacenItem ? selectedAlmacenItem.unidades_disponibles : 0;
 
-    // Cargar salidas desde el backend
+        let available = Number(dist.unidades_asignadas) || 0;
+        if (modalMode === 'edit' && selectedSalida && String(selectedSalida.distribucion_almacenamiento_impresora_id) === String(dist.id)) {
+            available += Number(selectedSalida.cantidad) || 0;
+        }
+        return available;
+    }, [formData.distribucion_almacenamiento_impresora_id, selectedAlmacenItem, catalogs.distribuciones, modalMode, selectedSalida]);
+
+    // Presets de Fechas (idéntico a Distribución Almacenamiento Impresoras)
+    const setSalidaDatePreset = (preset) => {
+        const today = new Date();
+        const formatDate = (d) => d.toISOString().split('T')[0];
+
+        if (preset === 'today') {
+            const str = formatDate(today);
+            setFechaDesde(str);
+            setFechaHasta(str);
+        } else if (preset === 'week') {
+            const d = new Date(today);
+            d.setDate(d.getDate() - 7);
+            setFechaDesde(formatDate(d));
+            setFechaHasta(formatDate(today));
+        } else if (preset === 'month') {
+            const first = new Date(today.getFullYear(), today.getMonth(), 1);
+            setFechaDesde(formatDate(first));
+            setFechaHasta(formatDate(today));
+        } else if (preset === 'year') {
+            const first = new Date(today.getFullYear(), 0, 1);
+            setFechaDesde(formatDate(first));
+            setFechaHasta(formatDate(today));
+        }
+    };
+
+    // Helper para formatear fechas a DD/MM/YYYY
+    const formatDisplayDate = (d) => {
+        if (!d) return 'N/A';
+        try {
+            const clean = d.split('T')[0];
+            const [year, month, day] = clean.split('-');
+            if (year && month && day) {
+                return `${day}/${month}/${year}`;
+            }
+            return d;
+        } catch {
+            return d;
+        }
+    };
+
+    // Petición al backend
     const fetchSalidas = useCallback(async (page = 1) => {
         setLoading(true);
         setError(null);
@@ -395,11 +346,31 @@ export default function SalidaAlmacenManagement() {
     }, [search, filterCartucho, filterColore, filterImpresora, filterFabricante, filterGerencia, filterArea, fechaDesde, fechaHasta, fechaIngresoDesde, fechaIngresoHasta]);
 
     useEffect(() => {
-        fetchSalidas(1);
+        const timer = setTimeout(() => {
+            fetchSalidas(1);
+        }, 250);
+        return () => clearTimeout(timer);
     }, [fetchSalidas]);
 
-    // Abrir Modal de Creación
+    // Limpiar todos los filtros
+    const handleClearFilters = () => {
+        setSearch('');
+        setFilterCartucho('');
+        setFilterColore('');
+        setFilterImpresora('');
+        setFilterFabricante('');
+        setFilterGerencia('');
+        setFilterArea('');
+        setFechaDesde('');
+        setFechaHasta('');
+        setFechaIngresoDesde('');
+        setFechaIngresoHasta('');
+    };
+
+    // Abrir modal de creación
     const handleOpenCreate = () => {
+        setModalMode('create');
+        setSelectedSalida(null);
         setFormData({
             fecha_salida: new Date().toISOString().split('T')[0],
             almacenamiento_impresora_id: '',
@@ -408,13 +379,13 @@ export default function SalidaAlmacenManagement() {
             ajuste_inventario: ''
         });
         setFormErrors({});
-        setModalMode('create');
-        setSelectedSalida(null);
         setModalOpen(true);
     };
 
-    // Abrir Modal de Edición
+    // Abrir modal de edición
     const handleOpenEdit = (item) => {
+        setModalMode('edit');
+        setSelectedSalida(item);
         setFormData({
             fecha_salida: item.fecha_salida ? item.fecha_salida.split('T')[0] : new Date().toISOString().split('T')[0],
             almacenamiento_impresora_id: item.almacenamiento_impresora_id || '',
@@ -423,8 +394,6 @@ export default function SalidaAlmacenManagement() {
             ajuste_inventario: item.ajuste_inventario || ''
         });
         setFormErrors({});
-        setModalMode('edit');
-        setSelectedSalida(item);
         setModalOpen(true);
     };
 
@@ -493,7 +462,8 @@ export default function SalidaAlmacenManagement() {
                 icon: 'success',
                 confirmButtonColor: '#2563eb',
                 timer: 2000,
-                showConfirmButton: false
+                showConfirmButton: false,
+                customClass: { popup: 'rounded-2xl' }
             });
 
             setModalOpen(false);
@@ -504,7 +474,8 @@ export default function SalidaAlmacenManagement() {
                 title: 'Error',
                 text: err.message || 'Ocurrió un error inesperado.',
                 icon: 'error',
-                confirmButtonColor: '#2563eb'
+                confirmButtonColor: '#2563eb',
+                customClass: { popup: 'rounded-2xl' }
             });
         } finally {
             setSubmitting(false);
@@ -515,13 +486,14 @@ export default function SalidaAlmacenManagement() {
     const handleDelete = async (id) => {
         const result = await Swal.fire({
             title: '¿Estás seguro?',
-            text: 'Se eliminará este registro de salida y las unidades se restaurarán al almacén y distribución.',
+            text: 'Se eliminará el registro de salida y se reintegrarán las unidades al inventario y a la distribución.',
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#dc2626',
-            cancelButtonColor: '#2563eb',
+            cancelButtonColor: '#64748b',
             confirmButtonText: 'Sí, eliminar',
-            cancelButtonText: 'Cancelar'
+            cancelButtonText: 'Cancelar',
+            customClass: { popup: 'rounded-2xl' }
         });
 
         if (!result.isConfirmed) return;
@@ -540,59 +512,67 @@ export default function SalidaAlmacenManagement() {
             const data = await res.json().catch(() => ({}));
 
             if (!res.ok) {
-                throw new Error(data.message || 'Error al eliminar el registro');
+                throw new Error(data.message || 'No se pudo eliminar el registro.');
             }
 
             Swal.fire({
-                title: '¡Eliminado!',
-                text: data.message || 'Registro eliminado correctamente.',
+                title: 'Eliminado',
+                text: data.message || 'El registro fue eliminado correctamente.',
                 icon: 'success',
-                confirmButtonColor: '#2563eb',
-                timer: 2000,
-                showConfirmButton: false
+                timer: 1800,
+                showConfirmButton: false,
+                customClass: { popup: 'rounded-2xl' }
             });
 
-            setSelectedIds(prev => prev.filter(item => item !== id));
+            setSelectedIds(prev => prev.filter(x => x !== id));
             fetchSalidas(pagination.current_page);
         } catch (err) {
-            console.error('Error deleting salida:', err);
             Swal.fire({
                 title: 'Error',
                 text: err.message || 'Ocurrió un error al eliminar.',
                 icon: 'error',
-                confirmButtonColor: '#2563eb'
+                confirmButtonColor: '#2563eb',
+                customClass: { popup: 'rounded-2xl' }
             });
         }
     };
 
-    // Eliminar seleccionados
+    // Eliminar selección múltiple con contraseña
     const handleDeleteSelected = async () => {
         if (selectedIds.length === 0) return;
 
         const { value: password } = await Swal.fire({
-            title: '¿Eliminar seleccionados?',
-            text: `Se eliminarán ${selectedIds.length} registro(s) de salida de almacén. Ingresa tu contraseña de confirmación:`,
-            icon: 'warning',
+            title: `¿Eliminar ${selectedIds.length} salidas seleccionadas?`,
+            text: 'Se reintegrará el stock correspondiente. Ingrese su contraseña de usuario para confirmar:',
             input: 'password',
-            inputPlaceholder: 'Contraseña de confirmación',
+            inputPlaceholder: 'Su contraseña de usuario...',
+            icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#dc2626',
-            cancelButtonColor: '#2563eb',
+            cancelButtonColor: '#64748b',
             confirmButtonText: 'Sí, eliminar seleccionados',
             cancelButtonText: 'Cancelar',
-            preConfirm: (val) => {
-                if (!val) {
-                    Swal.showValidationMessage('Debes ingresar tu contraseña');
-                    return false;
+            customClass: { popup: 'rounded-2xl' },
+            preConfirm: (pwd) => {
+                if (!pwd) {
+                    Swal.showValidationMessage('Debe ingresar su contraseña.');
                 }
-                return val;
+                return pwd;
             }
         });
 
         if (!password) return;
 
+        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
         try {
-            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            Swal.fire({
+                title: 'Eliminando lote seleccionado...',
+                text: 'Reintegrando unidades al stock',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
             const res = await fetch('/administracion/salida_almacen/destroy-multiple', {
                 method: 'POST',
                 headers: {
@@ -601,65 +581,68 @@ export default function SalidaAlmacenManagement() {
                     'X-CSRF-TOKEN': token || '',
                     'X-Requested-With': 'XMLHttpRequest'
                 },
-                body: JSON.stringify({
-                    ids: selectedIds,
-                    password: password
-                })
+                body: JSON.stringify({ ids: selectedIds, password })
             });
 
             const data = await res.json().catch(() => ({}));
-
-            if (!res.ok) {
-                throw new Error(data.message || 'Error al eliminar registros');
-            }
+            if (!res.ok) throw new Error(data.message || 'Error al eliminar los registros.');
 
             Swal.fire({
-                title: '¡Operación Exitosa!',
-                text: data.message || `${selectedIds.length} registros eliminados correctamente.`,
                 icon: 'success',
-                confirmButtonColor: '#2563eb',
+                title: 'Lote eliminado',
+                text: data.message || 'Registros eliminados correctamente.',
                 timer: 2000,
-                showConfirmButton: false
+                showConfirmButton: false,
+                customClass: { popup: 'rounded-2xl' }
             });
 
             setSelectedIds([]);
-            fetchSalidas(pagination.current_page);
+            fetchSalidas(1);
         } catch (err) {
             Swal.fire({
-                title: 'Error',
-                text: err.message || 'No se pudieron eliminar los registros.',
                 icon: 'error',
-                confirmButtonColor: '#2563eb'
+                title: 'Error',
+                text: err.message || 'No se pudo eliminar el lote.',
+                confirmButtonColor: '#1e3a8a',
+                customClass: { popup: 'rounded-2xl' }
             });
         }
     };
 
-    // Eliminar todo
+    // Eliminar todos los registros con contraseña
     const handleDeleteAll = async () => {
         const { value: password } = await Swal.fire({
-            title: '⚠️ ¿ELIMINAR TODO EL HISTORIAL?',
-            text: 'Esta acción eliminará permanentemente todas las salidas registradas. Para confirmar, ingresa tu contraseña de usuario:',
-            icon: 'error',
+            title: '⚠️ ¿ELIMINAR TODAS LAS SALIDAS?',
+            text: 'Esta acción eliminará todas las salidas registradas y restaurará todas las unidades al inventario y distribuciones. Requiere contraseña de confirmación:',
             input: 'password',
-            inputPlaceholder: 'Contraseña de confirmación',
+            inputPlaceholder: 'Su contraseña de usuario...',
+            icon: 'warning',
             showCancelButton: true,
-            confirmButtonColor: '#991b1b',
-            cancelButtonColor: '#2563eb',
-            confirmButtonText: 'Sí, eliminar todo',
+            confirmButtonColor: '#dc2626',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: 'Sí, eliminar TODO',
             cancelButtonText: 'Cancelar',
-            preConfirm: (val) => {
-                if (!val) {
-                    Swal.showValidationMessage('Debes ingresar tu contraseña');
-                    return false;
+            customClass: { popup: 'rounded-2xl' },
+            preConfirm: (pwd) => {
+                if (!pwd) {
+                    Swal.showValidationMessage('Debe ingresar su contraseña.');
                 }
-                return val;
+                return pwd;
             }
         });
 
         if (!password) return;
 
+        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
         try {
-            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            Swal.fire({
+                title: 'Eliminando todas las salidas...',
+                text: 'Reintegrando inventario general',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
             const res = await fetch('/administracion/salida_almacen/destroy-all', {
                 method: 'POST',
                 headers: {
@@ -672,476 +655,543 @@ export default function SalidaAlmacenManagement() {
             });
 
             const data = await res.json().catch(() => ({}));
-
-            if (!res.ok) {
-                throw new Error(data.message || 'Error al eliminar todos los registros');
-            }
+            if (!res.ok) throw new Error(data.message || 'Error al eliminar los registros.');
 
             Swal.fire({
-                title: '¡Vaciado Completo!',
-                text: data.message || 'Todos los registros han sido eliminados.',
                 icon: 'success',
-                confirmButtonColor: '#2563eb',
+                title: 'Todo eliminado',
+                text: data.message || 'Todos los registros fueron eliminados.',
                 timer: 2000,
-                showConfirmButton: false
+                showConfirmButton: false,
+                customClass: { popup: 'rounded-2xl' }
             });
 
             setSelectedIds([]);
             fetchSalidas(1);
         } catch (err) {
             Swal.fire({
+                icon: 'error',
                 title: 'Error',
                 text: err.message || 'No se pudieron eliminar todos los registros.',
-                icon: 'error',
-                confirmButtonColor: '#2563eb'
+                confirmButtonColor: '#1e3a8a',
+                customClass: { popup: 'rounded-2xl' }
             });
         }
     };
 
-    // Exportar con descarga progresiva
-    const handleExport = (e) => {
-        const val = e.target.value;
-        if (!val) return;
-
-        const [format, type] = val.split(':');
-        const isPdf = format === 'pdf';
-        const urlBase = isPdf
-            ? '/administracion/salida_almacen/export/pdf'
-            : '/administracion/salida_almacen/export/excel';
-
+    // Exportación directa
+    const handleExport = (type, scope) => {
         const params = new URLSearchParams();
-        if (type === 'selected' && selectedIds.length > 0) {
+        if (search) params.append('busqueda', search);
+        if (filterCartucho) params.append('cartucho_id', filterCartucho);
+        if (filterColore) params.append('colore_id', filterColore);
+        if (filterImpresora) params.append('impresora_id', filterImpresora);
+        if (filterFabricante) params.append('fabricante_id', filterFabricante);
+        if (filterGerencia) params.append('gerencia_id', filterGerencia);
+        if (filterArea) params.append('area_id', filterArea);
+        if (fechaDesde) params.append('fecha_desde', fechaDesde);
+        if (fechaHasta) params.append('fecha_hasta', fechaHasta);
+        if (fechaIngresoDesde) params.append('fecha_ingreso_desde', fechaIngresoDesde);
+        if (fechaIngresoHasta) params.append('fecha_ingreso_hasta', fechaIngresoHasta);
+
+        if (scope === 'selected') {
+            if (selectedIds.length === 0) {
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Selección requerida',
+                    text: 'Marque al menos una casilla para exportar los seleccionados.',
+                    confirmButtonColor: '#1e3a8a',
+                    customClass: { popup: 'rounded-2xl' }
+                });
+                return;
+            }
             params.append('selected_ids', selectedIds.join(','));
-        } else {
-            if (search) params.append('busqueda', search);
-            if (filterCartucho) params.append('cartucho_id', filterCartucho);
-            if (filterColore) params.append('colore_id', filterColore);
-            if (filterImpresora) params.append('impresora_id', filterImpresora);
-            if (filterFabricante) params.append('fabricante_id', filterFabricante);
-            if (filterGerencia) params.append('gerencia_id', filterGerencia);
-            if (filterArea) params.append('area_id', filterArea);
-            if (fechaDesde) params.append('fecha_desde', fechaDesde);
-            if (fechaHasta) params.append('fecha_hasta', fechaHasta);
-            if (fechaIngresoDesde) params.append('fecha_ingreso_desde', fechaIngresoDesde);
-            if (fechaIngresoHasta) params.append('fecha_ingreso_hasta', fechaIngresoHasta);
         }
 
-        const fullUrl = `${urlBase}?${params.toString()}`;
-        downloadWithProgress(
-            fullUrl,
-            `salida_almacen_${new Date().toISOString().slice(0, 10)}.${isPdf ? 'pdf' : 'xlsx'}`
-        );
+        const endpoint = type === 'excel'
+            ? `/administracion/salida_almacen/export/excel?${params.toString()}`
+            : `/administracion/salida_almacen/export/pdf?${params.toString()}`;
 
-        e.target.value = '';
+        const filename = `salida_almacen_${new Date().toISOString().split('T')[0]}.${type === 'excel' ? 'xlsx' : 'pdf'}`;
+
+        downloadWithProgress(endpoint, {
+            filename,
+            type: type === 'excel' ? 'excel' : 'pdf'
+        });
     };
 
-    // Selección de todos en la página actual
-    const handleSelectAll = (e) => {
-        if (e.target.checked) {
-            const pageIds = salidas.map(s => s.id);
+    // Agrupación de salidas por impresora (Diseño de Antes Exacto, idéntico a Blade y SalidasOficinas)
+    const groupedSalidas = useMemo(() => {
+        const groups = {};
+        salidas.forEach(item => {
+            const printerId = item.almacenamiento_impresora?.impresora_id 
+                || item.almacenamiento_impresora?.impresoras?.id 
+                || 'sin_impresora';
+            if (!groups[printerId]) {
+                groups[printerId] = {
+                    printerId: printerId,
+                    printer: item.almacenamiento_impresora?.impresoras 
+                        || (catalogs.impresoras || []).find(p => String(p.id) === String(printerId)) 
+                        || null,
+                    items: []
+                };
+            }
+            groups[printerId].items.push(item);
+        });
+        return Object.values(groups);
+    }, [salidas, catalogs.impresoras]);
+
+    const isAllPageSelected = salidas.length > 0 && salidas.every(item => selectedIds.includes(item.id));
+
+    const handleSelectAll = () => {
+        if (isAllPageSelected) {
+            const pageIds = salidas.map(x => x.id);
+            setSelectedIds(prev => prev.filter(id => !pageIds.includes(id)));
+        } else {
+            const pageIds = salidas.map(x => x.id);
             setSelectedIds(prev => Array.from(new Set([...prev, ...pageIds])));
-        } else {
-            const pageIdsSet = new Set(salidas.map(s => s.id));
-            setSelectedIds(prev => prev.filter(id => !pageIdsSet.has(id)));
         }
     };
 
-    const isAllPageSelected = salidas.length > 0 && salidas.every(s => selectedIds.includes(s.id));
-
-    // Limpiar todos los filtros
-    const handleClearFilters = () => {
-        setSearch('');
-        setFilterCartucho('');
-        setFilterColore('');
-        setFilterImpresora('');
-        setFilterFabricante('');
-        setFilterGerencia('');
-        setFilterArea('');
-        setFechaDesde('');
-        setFechaHasta('');
-        setFechaIngresoDesde('');
-        setFechaIngresoHasta('');
+    const togglePrinterGroup = (group) => {
+        const groupIds = group.items.map(x => x.id);
+        const allGroupSelected = groupIds.length > 0 && groupIds.every(id => selectedIds.includes(id));
+        if (allGroupSelected) {
+            setSelectedIds(prev => prev.filter(id => !groupIds.includes(id)));
+        } else {
+            setSelectedIds(prev => Array.from(new Set([...prev, ...groupIds])));
+        }
     };
 
     return (
-        <div className="w-full space-y-6">
-            {/* Tarjetas Superiores de Métricas (100% responsivas para cualquier resolución como 1920x1200) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 animate-fadeIn">
-                {/* Total Salidas */}
-                <div className="bg-white border border-white/20 backdrop-blur-md rounded-2xl p-6 shadow-sm">
-                    <div className="flex items-center justify-between mb-4">
-                        <div className="w-12 h-12 rounded-xl grid place-items-center bg-blue-500/20">
-                            <span className="text-blue-500" style={{ fontSize: '24px' }}>📦</span>
-                        </div>
-                    </div>
-                    <h3 className="text-2xl font-bold mb-1 text-slate-800">{metrics.totalSalidas}</h3>
-                    <p className="text-sm text-blue-900 font-semibold">Total Unidades Retiradas</p>
-                </div>
-
-                {/* Salidas Registradas */}
-                <div className="bg-white border border-white/20 backdrop-blur-md rounded-2xl p-6 shadow-sm">
-                    <div className="flex items-center justify-between mb-4">
-                        <div className="w-12 h-12 rounded-xl grid place-items-center bg-green-500/20">
-                            <span className="text-green-500" style={{ fontSize: '24px' }}>📊</span>
-                        </div>
-                        <span className="text-xs px-2 py-1 rounded-full bg-green-500/20 text-green-600 font-bold">
-                            Activo
-                        </span>
-                    </div>
-                    <h3 className="text-2xl font-bold mb-1 text-slate-800">{metrics.totalSalidasRegistradas}</h3>
-                    <p className="text-sm text-blue-900 font-semibold">Salidas Registradas</p>
-                    <div className="mt-3 flex items-center gap-2 text-xs">
-                        <span className="text-green-600 font-bold">{metrics.salidasEsteMes}</span>
-                        <span className="text-blue-900 font-semibold">este mes</span>
-                    </div>
-                </div>
-
-                {/* Salidas Bajo Stock */}
-                <div className="bg-white border border-white/20 backdrop-blur-md rounded-2xl p-6 shadow-sm">
-                    <div className="flex items-center justify-between mb-4">
-                        <div className="w-12 h-12 rounded-xl grid place-items-center bg-amber-500/20">
-                            <span className="text-amber-500" style={{ fontSize: '24px' }}>⚠️</span>
-                        </div>
-                        {metrics.salidasBajoStock > 0 && (
-                            <span className="text-xs px-2 py-1 rounded-full bg-red-100 text-red-700 font-bold">
-                                Atención
-                            </span>
-                        )}
-                    </div>
-                    <h3 className="text-2xl font-bold mb-1 text-slate-800">{metrics.salidasBajoStock}</h3>
-                    <p className="text-sm text-blue-900 font-semibold">Alertas de Bajo Stock</p>
-                </div>
-
-                {/* Última Salida */}
-                <div className="bg-white border border-white/20 backdrop-blur-md rounded-2xl p-6 shadow-sm">
-                    <div className="flex items-center justify-between mb-4">
-                        <div className="w-12 h-12 rounded-xl grid place-items-center bg-purple-500/20">
-                            <span className="text-purple-500" style={{ fontSize: '24px' }}>🗓️</span>
-                        </div>
-                    </div>
-                    <h3 className="text-2xl font-bold mb-1 text-slate-800">{metrics.ultimasFechasSalida}</h3>
-                    <p className="text-sm text-blue-900 font-semibold">Última Fecha de Salida</p>
-                </div>
-            </div>
-
-            {/* Barra Principal: Búsqueda, Acciones, Exportación y Botón Nuevo */}
-            <div className="bg-white border border-white/20 backdrop-blur-md rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
-                <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-4">
-                    {/* Buscador en Vivo */}
-                    <div className="relative flex-1 min-w-[280px]">
-                        <input
-                            type="text"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            onKeyDown={(e) => e.key === 'Enter' && fetchSalidas(1)}
-                            placeholder="Buscar por consumible, impresora, gerencia, área (Enter)..."
-                            className="w-full bg-blue-50/50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all shadow-inner"
-                        />
-                        <span className="absolute left-3.5 top-2.5 sm:top-3 text-slate-400 text-sm">🔍</span>
-                    </div>
-
-                    {/* Toolbar de Acciones */}
-                    <div className="flex flex-wrap items-center justify-start xl:justify-end gap-2.5 sm:gap-3 shrink-0">
-                        {/* Selector de Exportación */}
-                        <select
-                            onChange={handleExport}
-                            defaultValue=""
-                            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-semibold transition-all text-black border-none bg-blue-100 hover:bg-blue-200 active:translate-y-0.5 text-xs sm:text-sm cursor-pointer shadow-xs"
-                        >
-                            <option value="">📤 Exportar</option>
-                            <optgroup label="Exportar Todos">
-                                <option value="excel:all">📊 Excel - Todos los registros</option>
-                                <option value="pdf:all">📄 PDF - Todos los registros</option>
-                            </optgroup>
-                            <optgroup label="Exportar Seleccionados">
-                                <option value="excel:selected" disabled={selectedIds.length === 0}>
-                                    📊 Excel - Solo seleccionados ({selectedIds.length})
-                                </option>
-                                <option value="pdf:selected" disabled={selectedIds.length === 0}>
-                                    📄 PDF - Solo seleccionados ({selectedIds.length})
-                                </option>
-                            </optgroup>
-                        </select>
-
-                        {/* Eliminar Seleccionados */}
-                        {permissions.can_destroy && (
-                            <button
-                                type="button"
-                                onClick={handleDeleteSelected}
-                                disabled={selectedIds.length === 0}
-                                className={`inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 ${
-                                    selectedIds.length === 0
-                                        ? 'opacity-50 cursor-not-allowed bg-red-400'
-                                        : 'cursor-pointer hover:shadow-lg'
-                                }`}
-                                style={{
-                                    background: selectedIds.length > 0 ? 'linear-gradient(135deg, #8a1e1e 0%, #f63b3b 100%)' : undefined,
-                                    boxShadow: selectedIds.length > 0 ? '0 4px 12px rgba(246, 59, 59, 0.35)' : undefined
-                                }}
-                            >
-                                <span>🗑️</span>
-                                <span>Eliminar Seleccionados {selectedIds.length > 0 && `(${selectedIds.length})`}</span>
-                            </button>
-                        )}
-
-                        {/* Eliminar Todo */}
-                        {permissions.can_destroy && (
-                            <button
-                                type="button"
-                                onClick={handleDeleteAll}
-                                className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 cursor-pointer hover:shadow-lg"
-                                style={{
-                                    background: 'linear-gradient(135deg, #5e0e0e 0%, #b41818 100%)',
-                                    boxShadow: '0 4px 12px rgba(246, 59, 59, 0.3)'
-                                }}
-                            >
-                                <span>⚠️</span>
-                                <span>Eliminar Todo</span>
-                            </button>
-                        )}
-
-                        {/* Botón Nueva Salida */}
-                        {permissions.can_create && (
-                            <button
-                                type="button"
-                                onClick={handleOpenCreate}
-                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 cursor-pointer shrink-0 hover:shadow-lg"
-                                style={{
-                                    background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
-                                    boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
-                                }}
-                            >
-                                <span>➕</span>
-                                <span>Nueva Salida</span>
-                            </button>
-                        )}
-                    </div>
-                </div>
-
-                {/* Fila de Filtros Avanzados y Badges */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-                    <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
-                        <button
-                            type="button"
-                            onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-sm active:translate-y-0.5 cursor-pointer"
-                            style={{
-                                background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)'
-                            }}
-                        >
-                            <span>⚡ Filtros Avanzados</span>
-                            {activeFiltersCount > 0 && (
-                                <span className="w-5 h-5 rounded-full bg-blue-500 text-white text-xs font-bold flex items-center justify-center shadow-xs">
-                                    {{ activeFiltersCount }}
-                                </span>
-                            )}
-                            <span className={`text-xs transition-transform duration-300 ${showAdvancedFilters ? 'rotate-180' : ''}`}>▼</span>
-                        </button>
-
-                        {activeFiltersCount > 0 && (
-                            <button
-                                type="button"
-                                onClick={handleClearFilters}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 transition-colors cursor-pointer"
-                            >
-                                <span>✕</span>
-                                <span>Limpiar Filtros ({activeFiltersCount})</span>
-                            </button>
-                        )}
-                    </div>
-
-                    {/* Badges de filtros activos */}
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                        {filterCartucho && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
-                                <span>Consumible</span>
-                                <button type="button" onClick={() => setFilterCartucho('')} className="hover:text-red-600 font-bold ml-1">✕</button>
-                            </span>
-                        )}
-                        {filterColore && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
-                                <span>Color</span>
-                                <button type="button" onClick={() => setFilterColore('')} className="hover:text-red-600 font-bold ml-1">✕</button>
-                            </span>
-                        )}
-                        {filterImpresora && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
-                                <span>Impresora</span>
-                                <button type="button" onClick={() => setFilterImpresora('')} className="hover:text-red-600 font-bold ml-1">✕</button>
-                            </span>
-                        )}
-                        {filterGerencia && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
-                                <span>Gerencia</span>
-                                <button type="button" onClick={() => setFilterGerencia('')} className="hover:text-red-600 font-bold ml-1">✕</button>
-                            </span>
-                        )}
-                        {filterArea && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
-                                <span>Área</span>
-                                <button type="button" onClick={() => setFilterArea('')} className="hover:text-red-600 font-bold ml-1">✕</button>
-                            </span>
-                        )}
-                        {(fechaDesde || fechaHasta) && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
-                                <span>Salida: {fechaDesde || '...'} a {fechaHasta || '...'}</span>
-                                <button type="button" onClick={() => { setFechaDesde(''); setFechaHasta(''); }} className="hover:text-red-600 font-bold ml-1">✕</button>
-                            </span>
-                        )}
-                    </div>
-                </div>
-
-                {/* Acordeón de Filtros Avanzados con Grid Auto-height */}
-                <div
-                    className={`grid transition-all duration-500 ease-in-out ${
-                        showAdvancedFilters ? 'grid-rows-[1fr] opacity-100 mt-3 visible' : 'grid-rows-[0fr] opacity-0 invisible mt-0 pointer-events-none'
-                    }`}
-                >
-                    <div className="overflow-visible transition-all duration-300">
-                        <div className="p-5 bg-gradient-to-br from-blue-50/70 to-slate-50/90 rounded-2xl border border-blue-100 shadow-md space-y-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-                                {/* Impresora */}
-                                <div>
-                                    <label className="block text-xs font-semibold text-blue-900 mb-1">🖨️ Impresora</label>
-                                    <select
-                                        value={filterImpresora}
-                                        onChange={(e) => setFilterImpresora(e.target.value)}
-                                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none"
-                                    >
-                                        <option value="">Todas las impresoras</option>
-                                        {(catalogs.impresoras || []).map(imp => (
-                                            <option key={imp.id} value={imp.id}>
-                                                {String(imp.id).padStart(4, '0')} - {imp.impresora}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                {/* Consumible (filtrado por impresora si existe) */}
-                                <div>
-                                    <label className="block text-xs font-semibold text-blue-900 mb-1">🗃️ Consumible</label>
-                                    <select
-                                        value={filterCartucho}
-                                        onChange={(e) => setFilterCartucho(e.target.value)}
-                                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none"
-                                    >
-                                        <option value="">Todos los consumibles</option>
-                                        {filterCartuchosOptions.map(c => (
-                                            <option key={c.id} value={c.id}>{c.label}</option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                {/* Color / Tipo Consumible */}
-                                <div>
-                                    <label className="block text-xs font-semibold text-blue-900 mb-1">🎨 Tipo Consumible</label>
-                                    <select
-                                        value={filterColore}
-                                        onChange={(e) => setFilterColore(e.target.value)}
-                                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none"
-                                    >
-                                        <option value="">Todos los colores</option>
-                                        {(catalogs.colores || []).map(col => (
-                                            <option key={col.id} value={col.id}>{col.colore}</option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                {/* Tipo Impresora / Fabricante */}
-                                <div>
-                                    <label className="block text-xs font-semibold text-blue-900 mb-1">🏭 Tipo Impresora</label>
-                                    <select
-                                        value={filterFabricante}
-                                        onChange={(e) => setFilterFabricante(e.target.value)}
-                                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none"
-                                    >
-                                        <option value="">Todos los tipos</option>
-                                        {(catalogs.fabricantes || []).map(fab => (
-                                            <option key={fab.id} value={fab.id}>{fab.fabricante}</option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                {/* Gerencia (Casada con Área) */}
-                                <div>
-                                    <label className="block text-xs font-semibold text-blue-900 mb-1">🏢 Gerencia</label>
-                                    <select
-                                        value={filterGerencia}
-                                        onChange={(e) => setFilterGerencia(e.target.value)}
-                                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none"
-                                    >
-                                        <option value="">Todas las gerencias</option>
-                                        {filterGerenciasOptions.map(g => (
-                                            <option key={g.id} value={g.id}>{g.label}</option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                {/* Área (Casada con Gerencia) */}
-                                <div>
-                                    <label className="block text-xs font-semibold text-blue-900 mb-1">📍 Área</label>
-                                    <select
-                                        value={filterArea}
-                                        onChange={(e) => setFilterArea(e.target.value)}
-                                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none"
-                                    >
-                                        <option value="">Todas las áreas</option>
-                                        {filterAreasOptions.map(a => (
-                                            <option key={a.id} value={a.id}>{a.label}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                            </div>
-
-                            {/* Rangos de Fecha */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 pt-2 border-t border-blue-200/50">
-                                <div>
-                                    <label className="block text-xs font-semibold text-blue-900 mb-1">📅 Salida Desde</label>
-                                    <input
-                                        type="date"
-                                        value={fechaDesde}
-                                        onChange={(e) => setFechaDesde(e.target.value)}
-                                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-semibold text-blue-900 mb-1">📅 Salida Hasta</label>
-                                    <input
-                                        type="date"
-                                        value={fechaHasta}
-                                        onChange={(e) => setFechaHasta(e.target.value)}
-                                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-semibold text-blue-900 mb-1">📥 Ingreso Almacén Desde</label>
-                                    <input
-                                        type="date"
-                                        value={fechaIngresoDesde}
-                                        onChange={(e) => setFechaIngresoDesde(e.target.value)}
-                                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-semibold text-blue-900 mb-1">📥 Ingreso Almacén Hasta</label>
-                                    <input
-                                        type="date"
-                                        value={fechaIngresoHasta}
-                                        onChange={(e) => setFechaIngresoHasta(e.target.value)}
-                                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none"
-                                    />
-                                </div>
+        <div className="w-full">
+            {/* Tarjetas superiores de estadísticas (Mismo diseño y animación que Distribución Almacenamiento Impresoras) */}
+            <div className="px-6 mb-8">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 animate-fadeIn">
+                    {/* 1. Total Salidas (Unidades) */}
+                    <div className="bg-white border border-white/20 backdrop-blur-md rounded-2xl p-6">
+                        <div className="flex items-center justify-between mb-4">
+                            <div className="w-12 h-12 rounded-xl grid place-items-center bg-blue-500/20">
+                                <span className="text-blue-400" style={{ fontSize: 24 }}>📦</span>
                             </div>
                         </div>
+                        <p className="text-sm text-blue-500 font-semibold">Total Salidas (Unidades)</p>
+                        <h3 className="text-2xl font-bold mb-1">{metrics.totalSalidas}</h3>
+                        <div className="mt-3 flex items-center gap-2 text-xs">
+                            <span className="text-green-400">-&gt;</span>
+                            <span className="text-blue-900 font-semibold">+{metrics.salidasEsteMes} este mes</span>
+                        </div>
+                    </div>
+
+                    {/* 2. Salidas Registradas */}
+                    <div className="bg-white border border-white/20 backdrop-blur-md rounded-2xl p-6">
+                        <div className="flex items-center justify-between mb-4">
+                            <div className="w-12 h-12 rounded-xl grid place-items-center bg-green-500/20">
+                                <span className="text-green-400" style={{ fontSize: 24 }}>🗃️</span>
+                            </div>
+                        </div>
+                        <div className="mt-3 flex items-center gap-2 text-xs">
+                            <span className="text-green-500 text-sm">Registros de salida</span>
+                        </div>
+                        <h3 className="text-sm font-bold mb-1 text-slate-700">Total Salidas Registradas</h3>
+                        <h3 className="text-2xl font-bold mb-1">{metrics.totalSalidasRegistradas}</h3>
+                    </div>
+
+                    {/* 3. Últimas Fechas de Salida */}
+                    <div className="bg-white border border-white/20 backdrop-blur-md rounded-2xl p-6">
+                        <div className="flex items-center justify-between mb-4">
+                            <div className="w-12 h-12 rounded-xl grid place-items-center bg-purple-500/20">
+                                <span className="text-purple-400" style={{ fontSize: 24 }}>📅</span>
+                            </div>
+                        </div>
+                        <div className="mt-3 flex items-center gap-2 text-xs">
+                            <span className="text-purple-400 text-sm">Actividad reciente</span>
+                        </div>
+                        <h3 className="text-sm font-bold mb-1 text-slate-700">Última Fecha de Salida</h3>
+                        <h3 className="text-2xl font-bold mb-1">{metrics.ultimasFechasSalida || 'N/A'}</h3>
+                    </div>
+
+                    {/* 4. Consumibles con Bajo Stock */}
+                    <div className="bg-white border border-white/20 backdrop-blur-md rounded-2xl p-6">
+                        <div className="flex items-center justify-between mb-4">
+                            <div className="w-12 h-12 rounded-xl grid place-items-center bg-orange-500/20">
+                                <span className="text-orange-400" style={{ fontSize: 24 }}>⚠️</span>
+                            </div>
+                            <span className={`text-xs px-2.5 py-1 rounded-full font-bold ${metrics.salidasBajoStock > 0 ? 'bg-red-500/20 text-red-500' : 'bg-green-500/20 text-green-600'}`}>
+                                {metrics.salidasBajoStock > 0 ? `Alerta (${metrics.salidasBajoStock})` : 'Saludable'}
+                            </span>
+                        </div>
+                        <div className="mt-3 flex items-center gap-2 text-xs">
+                            <span className="text-orange-400 text-sm">Consumibles bajo stock</span>
+                        </div>
+                        <h3 className="text-sm font-bold mb-1 text-slate-700">
+                            {metrics.salidasBajoStock > 0 ? 'Por debajo del mínimo' : 'Todos con stock saludable'}
+                        </h3>
+                        <h3 className={`text-2xl font-bold mb-1 ${metrics.salidasBajoStock > 0 ? 'text-red-500' : 'text-green-600'}`}>
+                            {metrics.salidasBajoStock}
+                        </h3>
                     </div>
                 </div>
             </div>
 
-            {/* Listado de Tarjetas de Salida de Almacén */}
-            <div className="space-y-4">
+            {/* Panel de Búsqueda y Filtros Avanzados Animados (Mismo diseño y animación que Distribución Almacenamiento Impresoras) */}
+            <div className="px-6 mb-6 relative z-30 overflow-visible">
+                <div className="bg-white border border-white/20 backdrop-blur-md rounded-2xl p-6 shadow-sm overflow-visible">
+                    <div className="flex flex-col gap-4">
+                        {/* Fila Superior: Buscador Rápido + Acciones (Exportar, Eliminar, Nuevo) */}
+                        <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3.5 sm:gap-4 pb-4 border-b border-gray-100">
+                            {/* Buscador general */}
+                            <div className="flex-1 min-w-[260px] max-w-2xl">
+                                <div className="relative">
+                                    <input
+                                        type="text"
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        placeholder="Buscar por gerencia, área, consumible o impresora..."
+                                        className="w-full bg-blue-50/50 border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all shadow-inner"
+                                    />
+                                    <span className="absolute left-3.5 top-3 text-slate-400 text-sm">🔍</span>
+                                    {search && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setSearch('')}
+                                            className="absolute right-3.5 top-2.5 text-slate-400 hover:text-slate-600 font-bold cursor-pointer"
+                                            title="Limpiar búsqueda"
+                                        >
+                                            ✕
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Acciones */}
+                            <div className="flex flex-wrap items-center justify-start xl:justify-end gap-2.5 sm:gap-3 shrink-0">
+                                {/* Exportar select */}
+                                <select
+                                    onChange={(e) => {
+                                        if (!e.target.value) return;
+                                        const [format, scope] = e.target.value.split(':');
+                                        handleExport(format, scope);
+                                        e.target.value = '';
+                                    }}
+                                    className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-semibold transition-all text-black border-none bg-blue-100 hover:bg-blue-200 active:translate-y-0.5 text-sm cursor-pointer shadow-xs"
+                                    defaultValue=""
+                                >
+                                    <option value="" disabled>📤 Exportar</option>
+                                    <optgroup label="Exportar Todos">
+                                        <option className="text-gray-800" value="excel:all">📊 Excel - Todos los registros</option>
+                                        <option className="text-gray-800" value="pdf:all">📄 PDF - Todos los registros</option>
+                                    </optgroup>
+                                    <optgroup label="Exportar Seleccionados">
+                                        <option value="excel:selected" disabled={selectedIds.length === 0}>
+                                            📊 Excel - Solo seleccionados ({selectedIds.length})
+                                        </option>
+                                        <option className="text-gray-800" value="pdf:selected" disabled={selectedIds.length === 0}>
+                                            📄 PDF - Solo seleccionados ({selectedIds.length})
+                                        </option>
+                                    </optgroup>
+                                </select>
+
+                                {/* Eliminar Seleccionados */}
+                                {permissions.can_destroy && (
+                                    <button
+                                        type="button"
+                                        onClick={handleDeleteSelected}
+                                        disabled={selectedIds.length === 0}
+                                        className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 ${
+                                            selectedIds.length === 0
+                                                ? 'opacity-50 cursor-not-allowed'
+                                                : 'cursor-pointer'
+                                        }`}
+                                        style={{
+                                            background: 'linear-gradient(135deg, #8a1e1e 0%, #f63b3b 100%)',
+                                            boxShadow: '0 4px 12px rgba(246, 59, 59, 0.377)'
+                                        }}
+                                    >
+                                        <span>🗑️</span>
+                                        <span>Eliminar Seleccionados {selectedIds.length > 0 && `(${selectedIds.length})`}</span>
+                                    </button>
+                                )}
+
+                                {/* Eliminar Todo */}
+                                {permissions.can_destroy && (
+                                    <button
+                                        type="button"
+                                        onClick={handleDeleteAll}
+                                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 cursor-pointer"
+                                        style={{
+                                            background: 'linear-gradient(135deg, #5e0e0e 0%, #b41818 100%)',
+                                            boxShadow: '0 4px 12px rgba(246, 59, 59, 0.3)'
+                                        }}
+                                    >
+                                        <span>⚠️</span>
+                                        <span>Eliminar Todo</span>
+                                    </button>
+                                )}
+
+                                {/* Botón Nueva Salida */}
+                                {permissions.can_create && (
+                                    <button
+                                        type="button"
+                                        onClick={handleOpenCreate}
+                                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 cursor-pointer shrink-0"
+                                        style={{
+                                            background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                            boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
+                                        }}
+                                    >
+                                        <span>➕</span>
+                                        <span>Nueva Salida</span>
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Fila de Control: Botón Filtros Avanzados + Badges de Filtros Activos */}
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 cursor-pointer"
+                                    style={{
+                                        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
+                                    }}
+                                >
+                                    <span>⚡ Filtros Avanzados</span>
+                                    {activeFiltersCount > 0 && (
+                                        <span className="w-5 h-5 rounded-full bg-blue-500 text-white text-xs font-bold flex items-center justify-center shadow-xs">
+                                            {activeFiltersCount}
+                                        </span>
+                                    )}
+                                    <svg
+                                        className={`w-3.5 h-3.5 transition-transform duration-300 transform ${showAdvancedFilters ? 'rotate-180' : 'rotate-0'}`}
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                </button>
+
+                                {activeFiltersCount > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={handleClearFilters}
+                                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 transition-colors cursor-pointer"
+                                    >
+                                        <span>✕</span>
+                                        <span>Limpiar Filtros ({activeFiltersCount})</span>
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Badges de filtros activos */}
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                                {filterGerencia && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
+                                        <span>Gerencia: {(catalogs.gerencias || []).find(g => String(g.id) === String(filterGerencia))?.gerencia || filterGerencia}</span>
+                                        <button type="button" onClick={() => setFilterGerencia('')} className="hover:text-red-600 font-bold ml-1 cursor-pointer">✕</button>
+                                    </span>
+                                )}
+                                {filterArea && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
+                                        <span>Área: {(catalogs.areas || []).find(a => String(a.id) === String(filterArea))?.area || filterArea}</span>
+                                        <button type="button" onClick={() => setFilterArea('')} className="hover:text-red-600 font-bold ml-1 cursor-pointer">✕</button>
+                                    </span>
+                                )}
+                                {filterCartucho && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
+                                        <span>Consumible: {(catalogs.cartuchos || []).find(c => String(c.id) === String(filterCartucho))?.cartucho || filterCartucho}</span>
+                                        <button type="button" onClick={() => setFilterCartucho('')} className="hover:text-red-600 font-bold ml-1 cursor-pointer">✕</button>
+                                    </span>
+                                )}
+                                {filterImpresora && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
+                                        <span>Impresora: {(catalogs.impresoras || []).find(p => String(p.id) === String(filterImpresora))?.impresora || filterImpresora}</span>
+                                        <button type="button" onClick={() => setFilterImpresora('')} className="hover:text-red-600 font-bold ml-1 cursor-pointer">✕</button>
+                                    </span>
+                                )}
+                                {filterColore && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
+                                        <span>Color: {(catalogs.colores || []).find(c => String(c.id) === String(filterColore))?.colore || filterColore}</span>
+                                        <button type="button" onClick={() => setFilterColore('')} className="hover:text-red-600 font-bold ml-1 cursor-pointer">✕</button>
+                                    </span>
+                                )}
+                                {filterFabricante && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
+                                        <span>Tipo: {(catalogs.fabricantes || []).find(f => String(f.id) === String(filterFabricante))?.fabricante || filterFabricante}</span>
+                                        <button type="button" onClick={() => setFilterFabricante('')} className="hover:text-red-600 font-bold ml-1 cursor-pointer">✕</button>
+                                    </span>
+                                )}
+                                {search.trim() && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
+                                        <span>Búsqueda: "{search.trim()}"</span>
+                                        <button type="button" onClick={() => setSearch('')} className="hover:text-red-600 font-bold ml-1 cursor-pointer">✕</button>
+                                    </span>
+                                )}
+                                {(fechaDesde || fechaHasta) && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
+                                        <span>Salida: {fechaDesde || '...'} a {fechaHasta || '...'}</span>
+                                        <button type="button" onClick={() => { setFechaDesde(''); setFechaHasta(''); }} className="hover:text-red-600 font-bold ml-1 cursor-pointer">✕</button>
+                                    </span>
+                                )}
+                                {(fechaIngresoDesde || fechaIngresoHasta) && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
+                                        <span>Factura: {fechaIngresoDesde || '...'} a {fechaIngresoHasta || '...'}</span>
+                                        <button type="button" onClick={() => { setFechaIngresoDesde(''); setFechaIngresoHasta(''); }} className="hover:text-red-600 font-bold ml-1 cursor-pointer">✕</button>
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Acordeón Animado con CSS Grid auto-height (Idéntico a Distribución Almacenamiento Impresoras) */}
+                        <div
+                            className={`grid transition-all duration-500 ease-in-out ${
+                                showAdvancedFilters
+                                    ? 'grid-rows-[1fr] opacity-100 mt-3 visible'
+                                    : 'grid-rows-[0fr] opacity-0 invisible mt-0 pointer-events-none'
+                            }`}
+                        >
+                            <div className={`min-h-0 transition-all duration-300 ${drawerOverflowVisible ? 'overflow-visible' : 'overflow-hidden'}`}>
+                                <div className="p-5 bg-gradient-to-br from-blue-50/70 to-slate-50/90 rounded-2xl border border-blue-100 shadow-md relative z-40 overflow-visible space-y-4">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
+                                        {/* Gerencia */}
+                                        <div>
+                                            <SearchableSelect
+                                                label="🏢 Gerencia"
+                                                options={filterGerenciasOptions}
+                                                value={filterGerencia}
+                                                onChange={handleFilterGerenciaChange}
+                                                placeholder="Todas las gerencias"
+                                                icon="🏢"
+                                                allLabel="Todas las gerencias"
+                                            />
+                                        </div>
+
+                                        {/* Área */}
+                                        <div>
+                                            <SearchableSelect
+                                                label="📂 Área"
+                                                options={filterAreasOptions}
+                                                value={filterArea}
+                                                onChange={handleFilterAreaChange}
+                                                placeholder={filterGerencia ? "Áreas de esta gerencia..." : "Todas las áreas"}
+                                                icon="📂"
+                                                allLabel="Todas las áreas"
+                                            />
+                                        </div>
+
+                                        {/* Consumible */}
+                                        <div>
+                                            <SearchableSelect
+                                                label="📦 Consumible"
+                                                options={filterCartuchosOptions}
+                                                value={filterCartucho}
+                                                onChange={setFilterCartucho}
+                                                placeholder="Todos los consumibles"
+                                                icon="📦"
+                                                allLabel="Todos los consumibles"
+                                            />
+                                        </div>
+
+                                        {/* Impresora */}
+                                        <div>
+                                            <SearchableSelect
+                                                label="🖨️ Impresora"
+                                                options={(catalogs.impresoras || []).map(p => ({ id: p.id, label: `${String(p.id).padStart(4, '0')} - ${p.impresora}` }))}
+                                                value={filterImpresora}
+                                                onChange={handleFilterImpresoraChange}
+                                                placeholder="Todas las impresoras"
+                                                icon="🖨️"
+                                                allLabel="Todas las impresoras"
+                                            />
+                                        </div>
+
+                                        {/* Color */}
+                                        <div>
+                                            <SearchableSelect
+                                                label="🎨 Color"
+                                                options={(catalogs.colores || []).map(c => ({ id: c.id, label: c.colore }))}
+                                                value={filterColore}
+                                                onChange={setFilterColore}
+                                                placeholder="Todos los colores"
+                                                icon="🎨"
+                                                allLabel="Todos los colores"
+                                            />
+                                        </div>
+
+                                        {/* Tipo de Impresora (Fabricante) */}
+                                        <div>
+                                            <SearchableSelect
+                                                label="🏷️ Tipo de Impresora"
+                                                options={(catalogs.fabricantes || []).map(f => ({ id: f.id, label: f.fabricante }))}
+                                                value={filterFabricante}
+                                                onChange={setFilterFabricante}
+                                                placeholder="Todos los fabricantes"
+                                                icon="🏷️"
+                                                allLabel="Todos los fabricantes"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {/* Rango de fechas con presets */}
+                                    <div className="pt-3 border-t border-blue-100/70">
+                                        <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+                                            <label className="block text-xs font-semibold text-blue-900">📅 Rango de Fechas (Salida e Ingreso)</label>
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                <button type="button" onClick={() => setSalidaDatePreset('today')} className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-blue-200 text-blue-900 hover:bg-blue-100 transition-colors cursor-pointer">Hoy</button>
+                                                <button type="button" onClick={() => setSalidaDatePreset('week')} className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-blue-200 text-blue-900 hover:bg-blue-100 transition-colors cursor-pointer">Esta Semana</button>
+                                                <button type="button" onClick={() => setSalidaDatePreset('month')} className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-blue-200 text-blue-900 hover:bg-blue-100 transition-colors cursor-pointer">Este Mes</button>
+                                                <button type="button" onClick={() => setSalidaDatePreset('year')} className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-blue-200 text-blue-900 hover:bg-blue-100 transition-colors cursor-pointer">Este Año</button>
+                                            </div>
+                                        </div>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                            <div>
+                                                <span className="block text-[11px] font-medium text-slate-500 mb-1">Fecha Salida Desde</span>
+                                                <input type="date" value={fechaDesde} onChange={(e) => setFechaDesde(e.target.value)} className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none" />
+                                            </div>
+                                            <div>
+                                                <span className="block text-[11px] font-medium text-slate-500 mb-1">Fecha Salida Hasta</span>
+                                                <input type="date" value={fechaHasta} onChange={(e) => setFechaHasta(e.target.value)} className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none" />
+                                            </div>
+                                            <div>
+                                                <span className="block text-[11px] font-medium text-slate-500 mb-1">Fecha Factura Desde</span>
+                                                <input type="date" value={fechaIngresoDesde} onChange={(e) => setFechaIngresoDesde(e.target.value)} className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none" />
+                                            </div>
+                                            <div>
+                                                <span className="block text-[11px] font-medium text-slate-500 mb-1">Fecha Factura Hasta</span>
+                                                <input type="date" value={fechaIngresoHasta} onChange={(e) => setFechaIngresoHasta(e.target.value)} className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-blue-600 focus:outline-none" />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center justify-end gap-3 pt-2">
+                                        <button type="button" onClick={handleClearFilters} className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 transition-colors cursor-pointer">
+                                            Limpiar Todo
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => fetchSalidas(1)}
+                                            className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold bg-blue-900 text-white hover:bg-blue-800 shadow-sm transition-all cursor-pointer"
+                                        >
+                                            <span>🔍</span>
+                                            <span>Aplicar Filtros</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Lista de salidas agrupadas por impresora (Mismo diseño y animación que Distribución Almacenamiento Impresoras) */}
+            <div className="px-6 mb-8 relative z-10">
                 {/* Cabecera de Selección Masiva */}
                 {salidas.length > 0 && (
-                    <div className="flex items-center justify-between px-3 py-2 bg-slate-100/80 rounded-xl text-xs font-semibold text-slate-600">
+                    <div className="flex items-center justify-between px-4 py-2.5 mb-4 bg-white/80 backdrop-blur-md rounded-xl text-xs font-semibold text-slate-700 border border-white/20 shadow-2xs">
                         <label className="inline-flex items-center gap-2 cursor-pointer">
                             <input
                                 type="checkbox"
@@ -1155,235 +1205,265 @@ export default function SalidaAlmacenManagement() {
                     </div>
                 )}
 
-                {loading ? (
-                    <div className="p-12 text-center bg-white rounded-2xl shadow-sm border border-slate-200 animate-pulse">
+                {loading && salidas.length === 0 ? (
+                    <div className="bg-white border border-white/20 backdrop-blur-md rounded-2xl p-12 text-center shadow-sm">
                         <div className="w-10 h-10 border-4 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-                        <p className="text-sm font-semibold text-slate-700">Cargando registros de salida de almacén...</p>
+                        <p className="text-sm font-semibold text-slate-600">Cargando salidas de almacén...</p>
                     </div>
                 ) : error ? (
-                    <div className="p-8 text-center bg-red-50 rounded-2xl border border-red-200">
-                        <p className="text-sm font-bold text-red-600 mb-2">Error al cargar datos</p>
-                        <p className="text-xs text-red-500 mb-4">{error}</p>
+                    <div className="bg-white border border-white/20 backdrop-blur-md rounded-2xl p-8 text-center text-red-600 shadow-sm">
+                        <p className="text-base font-bold">Error al cargar datos</p>
+                        <p className="text-xs text-slate-500 mt-1">{error}</p>
                         <button
                             type="button"
                             onClick={() => fetchSalidas(1)}
-                            className="px-4 py-2 bg-red-600 text-white rounded-xl text-xs font-bold hover:bg-red-700 transition-all cursor-pointer"
+                            className="mt-3 px-4 py-2 bg-blue-900 text-white rounded-xl text-xs font-bold shadow-xs hover:bg-blue-800 cursor-pointer"
                         >
                             Reintentar
                         </button>
                     </div>
-                ) : salidas.length === 0 ? (
-                    <div className="p-12 text-center bg-white rounded-2xl shadow-sm border border-slate-200">
-                        <div className="text-4xl mb-3">📦</div>
-                        <h3 className="text-base font-bold text-slate-800">No hay salidas registradas</h3>
-                        <p className="text-xs text-slate-500 mt-1">No se encontraron salidas con los filtros seleccionados.</p>
-                        {activeFiltersCount > 0 && (
+                ) : groupedSalidas.length === 0 ? (
+                    <div className="bg-white border border-white/20 backdrop-blur-md rounded-2xl p-12 text-center shadow-sm animate-fadeIn">
+                        <div className="w-24 h-24 mx-auto mb-4 rounded-full bg-blue-100 flex items-center justify-center">
+                            <span style={{ fontSize: 48 }}>📭</span>
+                        </div>
+                        <h3 className="text-xl font-bold text-blue-900 mb-2">No hay registros de salida</h3>
+                        <p className="text-gray-500 mb-6">Comienza agregando una nueva salida de consumibles de almacén</p>
+                        {permissions.can_create && (
                             <button
                                 type="button"
-                                onClick={handleClearFilters}
-                                className="mt-4 px-4 py-2 bg-blue-50 text-blue-900 rounded-xl text-xs font-bold hover:bg-blue-100 border border-blue-200 transition-all cursor-pointer"
+                                onClick={handleOpenCreate}
+                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 cursor-pointer"
+                                style={{
+                                    background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                    boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
+                                }}
                             >
-                                Limpiar filtros
+                                <span>➕</span>
+                                <span>Nueva Salida</span>
                             </button>
                         )}
                     </div>
                 ) : (
-                    salidas.map((item) => {
-                        const isSelected = selectedIds.includes(item.id);
-                        const printer = item.almacenamiento_impresora?.impresoras;
-                        const cartucho = item.almacenamiento_impresora?.cartuchos;
-                        const color = item.almacenamiento_impresora?.colores;
-                        const fabricante = item.almacenamiento_impresora?.fabricantes;
-                        const gerencia = item.distribucion_almacenamiento_impresora?.gerencia;
-                        const area = gerencia?.area;
+                    <div className={`space-y-6 transition-opacity duration-200 ${loading ? 'opacity-60 pointer-events-none' : 'opacity-100'}`}>
+                        {groupedSalidas.map((group) => {
+                            const printer = group.printer;
+                            const items = group.items;
+                            const groupAllSelected = items.length > 0 && items.every(it => selectedIds.includes(it.id));
 
-                        const original = Number(item.historico_unidades_asignadas_originales) || 0;
-                        const restantes = Number(item.historico_unidades_asignadas_restantes) || 0;
-                        const consumidas = original - restantes;
-                        const pctRemaining = original > 0 ? (restantes / original) * 100 : 0;
-                        const barColor = pctRemaining < 30 ? 'bg-red-500' : (pctRemaining < 60 ? 'bg-yellow-500' : 'bg-green-500');
+                            const hasLowStock = items.some(it => {
+                                const restantes = Number(it.historico_unidades_asignadas_restantes);
+                                const stockMin = Number(it.almacenamiento_impresora?.cartuchos?.stock_min ?? 0);
+                                return !isNaN(restantes) && restantes < stockMin;
+                            });
 
-                        const colorName = (color?.colore || '').toLowerCase();
-                        let colorClass = 'bg-slate-200 text-slate-800';
-                        if (colorName.includes('negro') || colorName.includes('black')) colorClass = 'bg-black text-white';
-                        else if (colorName.includes('amarillo') || colorName.includes('yellow')) colorClass = 'bg-yellow-400 text-slate-900';
-                        else if (colorName.includes('azul') || colorName.includes('cyan')) colorClass = 'bg-blue-500 text-white';
-                        else if (colorName.includes('magenta') || colorName.includes('rojo')) colorClass = 'bg-pink-500 text-white';
-
-                        return (
-                            <div
-                                key={item.id}
-                                className={`bg-white border transition-all duration-200 rounded-2xl p-5 sm:p-6 shadow-sm hover:shadow-md ${
-                                    isSelected ? 'border-blue-500 ring-2 ring-blue-500/20 bg-blue-50/20' : 'border-slate-200'
-                                }`}
-                            >
-                                <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-                                    {/* Checkbox y Foto de Impresora */}
-                                    <div className="flex items-center gap-3.5 shrink-0">
-                                        <input
-                                            type="checkbox"
-                                            checked={isSelected}
-                                            onChange={(e) => {
-                                                if (e.target.checked) {
-                                                    setSelectedIds(prev => [...prev, item.id]);
-                                                } else {
-                                                    setSelectedIds(prev => prev.filter(x => x !== item.id));
-                                                }
-                                            }}
-                                            className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
-                                        />
-
-                                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center overflow-hidden border border-slate-200 shrink-0">
-                                            {printer?.imagen ? (
-                                                <img
-                                                    src={`/storage/${printer.imagen}`}
-                                                    alt={printer.impresora || 'Impresora'}
-                                                    className="w-full h-full object-cover"
+                            return (
+                                <div key={group.printerId} className="space-y-3 animate-fadeIn">
+                                    {/* Printer Header (Idéntico a Distribución Almacenamiento Impresoras) */}
+                                    <div className={`bg-gradient-to-r ${hasLowStock ? 'from-red-900 to-red-800' : 'from-indigo-900 to-blue-800'} text-white rounded-2xl p-4 shadow-lg relative`}>
+                                        {hasLowStock && (
+                                            <div className="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-1 rounded-full font-bold">
+                                                ⚠️ Stock Bajo
+                                            </div>
+                                        )}
+                                        <div className="flex items-center gap-4">
+                                            <div className="flex-shrink-0">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={groupAllSelected}
+                                                    onChange={() => togglePrinterGroup(group)}
+                                                    title="Seleccionar todos de esta impresora"
+                                                    className="w-5 h-5 text-blue-600 bg-white/20 border-white/40 rounded focus:ring-blue-400 cursor-pointer"
                                                 />
-                                            ) : (
-                                                <span className="text-3xl">🖨️</span>
-                                            )}
+                                            </div>
+                                            <div className="w-20 h-20 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0">
+                                                {printer?.imagen ? (
+                                                    <img src={`/storage/${printer.imagen}`} alt={printer.impresora || 'Impresora'} className="w-[72px] h-[72px] object-cover rounded-xl" />
+                                                ) : (
+                                                    <span style={{ fontSize: 24 }}>🖨️</span>
+                                                )}
+                                            </div>
+                                            <div>
+                                                <h3 className="text-xl font-bold">{printer?.impresora || 'Impresora Desconocida'}</h3>
+                                                <p className="text-blue-100">
+                                                    {items.length} salida{items.length > 1 ? 's' : ''} registrada{items.length > 1 ? 's' : ''}
+                                                </p>
+                                            </div>
                                         </div>
                                     </div>
 
-                                    {/* Información Detallada */}
-                                    <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 text-xs">
-                                        <div>
-                                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">Fecha Salida</p>
-                                            <p className="font-bold text-slate-800 text-sm">
-                                                {item.fecha_salida ? item.fecha_salida.split('T')[0] : 'N/A'}
-                                            </p>
-                                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mt-2 mb-0.5">Fecha Ingreso Almacén</p>
-                                            <p className="font-semibold text-slate-700">
-                                                {item.almacenamiento_impresora?.fecha_ingreso ? item.almacenamiento_impresora.fecha_ingreso.split('T')[0] : 'N/A'}
-                                            </p>
-                                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mt-2 mb-0.5">Factura Almacén</p>
-                                            <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-bold inline-block">
-                                                #{item.almacenamiento_impresora?.n_factura || 'S/N'}
-                                            </span>
-                                        </div>
+                                    {/* Salidas for this printer */}
+                                    <div className="space-y-3 ml-4 sm:ml-8">
+                                        {items.map((item) => {
+                                            const isSelected = selectedIds.includes(item.id);
+                                            const cartucho = item.almacenamiento_impresora?.cartuchos;
+                                            const color = item.almacenamiento_impresora?.colores;
+                                            const fabricante = item.almacenamiento_impresora?.fabricantes;
+                                            const gerencia = item.distribucion_almacenamiento_impresora?.gerencia;
+                                            const area = gerencia?.area;
 
-                                        <div>
-                                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">Consumible & Color</p>
-                                            <p className="font-bold text-slate-800 text-sm">
-                                                {cartucho?.cartucho || 'N/A'}
-                                            </p>
-                                            <div className="flex items-center gap-1.5 mt-1.5">
-                                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${colorClass}`}>
-                                                    {color?.colore || 'N/A'}
-                                                </span>
-                                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                                                    {fabricante?.fabricante || 'N/A'}
-                                                </span>
-                                            </div>
-                                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mt-2 mb-0.5">Impresora</p>
-                                            <p className="font-semibold text-blue-900">
-                                                {printer?.impresora || 'Sin impresora asignada'}
-                                            </p>
-                                        </div>
+                                            const original = Number(item.historico_unidades_asignadas_originales) || 0;
+                                            const restantes = Number(item.historico_unidades_asignadas_restantes) || 0;
+                                            const stockMin = Number(cartucho?.stock_min ?? 0);
+                                            const itemLowStock = !isNaN(restantes) && restantes < stockMin;
+                                            const pctRemaining = original > 0 ? (restantes / original) * 100 : 0;
+                                            const barColor = pctRemaining < 30 ? 'bg-red-500' : (pctRemaining < 60 ? 'bg-yellow-500' : 'bg-green-500');
 
-                                        <div>
-                                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">Destino (Gerencia / Área)</p>
-                                            <p className="font-bold text-slate-800 text-sm">
-                                                {gerencia?.gerencia || 'Gerencia General'}
-                                            </p>
-                                            <p className="font-medium text-slate-600 mt-0.5">
-                                                📍 {area?.area || 'Sin Área asignada'}
-                                            </p>
-                                            {item.ajuste_inventario && (
-                                                <div className="mt-2 text-[11px] text-slate-500 italic bg-amber-50/70 p-1.5 rounded-lg border border-amber-200/50">
-                                                    💬 {item.ajuste_inventario}
+                                            const colorName = (color?.colore || '').toLowerCase();
+                                            let colorClass = 'bg-gray-300 text-black';
+                                            if (colorName.includes('negro') || colorName.includes('black')) colorClass = 'bg-black text-white';
+                                            else if (colorName.includes('amarillo') || colorName.includes('yellow')) colorClass = 'bg-yellow-400 text-black';
+                                            else if (colorName.includes('azul') || colorName.includes('cyan')) colorClass = 'bg-blue-500 text-white';
+                                            else if (colorName.includes('magenta') || colorName.includes('rojo')) colorClass = 'bg-pink-500 text-white';
+                                            else if (colorName.includes('tambor')) colorClass = 'bg-gray-500 text-white';
+
+                                            return (
+                                                <div
+                                                    key={item.id}
+                                                    className={`bg-white border ${isSelected ? 'border-blue-500 ring-2 ring-blue-500/20' : 'border-white/20'} backdrop-blur-md rounded-2xl p-6 hover:scale-105 transition-transform duration-200`}
+                                                >
+                                                    <div className="flex flex-col md:flex-row items-start gap-4 md:gap-6">
+                                                        <div className="flex-shrink-0 pt-2">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={isSelected}
+                                                                onChange={() => {
+                                                                    if (isSelected) {
+                                                                        setSelectedIds(prev => prev.filter(x => x !== item.id));
+                                                                    } else {
+                                                                        setSelectedIds(prev => [...prev, item.id]);
+                                                                    }
+                                                                }}
+                                                                className="w-5 h-5 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 cursor-pointer"
+                                                            />
+                                                        </div>
+
+                                                        {/* Imagen de la impresora */}
+                                                        <div className="w-20 h-20 rounded-xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center flex-shrink-0 self-center md:self-start">
+                                                            {printer?.imagen ? (
+                                                                <img src={`/storage/${printer.imagen}`} alt="Impresora" className="w-20 h-20 object-cover rounded-xl" />
+                                                            ) : (
+                                                                <span className="text-blue-400" style={{ fontSize: 32 }}>🖨️</span>
+                                                            )}
+                                                        </div>
+
+                                                        {/* Información principal */}
+                                                        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                                            <div>
+                                                                <p className="text-base text-blue-900 font-semibold mt-1">ITEM #</p>
+                                                                <p className="font-mono text-sm">{printer ? String(printer.id).padStart(4, '0') : 'N/A'}</p>
+                                                                <p className="text-xs text-blue-900 font-semibold mt-2">Fecha de Salida</p>
+                                                                <p className="font-mono text-sm">{formatDisplayDate(item.fecha_salida)}</p>
+                                                                {item.almacenamiento_impresora?.fecha_ingreso && (
+                                                                    <>
+                                                                        <p className="text-xs text-blue-900 font-semibold mt-2">Fecha de Ingreso</p>
+                                                                        <p className="font-mono text-sm">{formatDisplayDate(item.almacenamiento_impresora.fecha_ingreso)}</p>
+                                                                    </>
+                                                                )}
+                                                            </div>
+
+                                                            <div>
+                                                                <p className="text-xs text-blue-900 font-semibold mb-1">Consumible</p>
+                                                                <p className="font-semibold">{cartucho?.cartucho || 'N/A'}</p>
+                                                                <p className={`text-xs px-2 py-1 rounded-full ${colorClass} inline-block mt-1`}>
+                                                                    {color?.colore || 'N/A'}
+                                                                </p>
+                                                                <p className="text-xs text-blue-900 font-semibold mt-2">Impresora</p>
+                                                                <p className="text-sm">{printer?.impresora || 'N/A'}</p>
+                                                            </div>
+
+                                                            <div>
+                                                                <p className="text-xs text-blue-900 font-semibold mb-1">Gerencia</p>
+                                                                <p className="text-sm px-2 py-1 rounded-full bg-blue-300/20 text-gray-600 inline-block">
+                                                                    {gerencia?.gerencia || 'N/A'}
+                                                                </p>
+                                                                <p className="text-xs text-blue-900 font-semibold mt-2">Área</p>
+                                                                <p className="text-sm">{area?.area || 'N/A'}</p>
+                                                                {item.almacenamiento_impresora?.n_factura && (
+                                                                    <p className="text-xs text-slate-500 mt-2">
+                                                                        Factura: <span className="font-mono">{item.almacenamiento_impresora.n_factura}</span>
+                                                                    </p>
+                                                                )}
+                                                            </div>
+
+                                                            <div>
+                                                                <p className="text-xs text-blue-900 font-semibold mb-1">Tipo de Impresora</p>
+                                                                <p className="text-sm">{fabricante?.fabricante || 'N/A'}</p>
+                                                            </div>
+                                                        </div>
+
+                                                        {/* Unidades y acciones */}
+                                                        <div className="flex flex-col items-center md:items-end gap-4 w-full md:w-auto">
+                                                            {/* Cantidad entregada y restantes */}
+                                                            <div className="text-center md:text-right">
+                                                                <p className="text-sm text-black font-bold mb-1">Cantidad Entregada</p>
+                                                                <div className="flex items-center justify-center md:justify-end gap-2">
+                                                                    <span className="text-3xl font-bold text-blue-600">{item.cantidad}</span>
+                                                                    <span className="text-xs font-bold text-slate-500">UNDS</span>
+                                                                </div>
+                                                                {original > 0 && (
+                                                                    <div className="mt-2 min-w-[160px]">
+                                                                        <div className="flex items-center justify-center md:justify-end gap-1.5 text-xs mb-1">
+                                                                            <span className="text-slate-500">QUEDAN</span>
+                                                                            <span className={`font-bold ${itemLowStock ? 'text-red-500' : 'text-green-500'}`}>{restantes}</span>
+                                                                            <span className="text-slate-500">DE</span>
+                                                                            <span className={`font-bold ${itemLowStock ? 'text-red-500' : 'text-green-500'}`}>{original}</span>
+                                                                        </div>
+                                                                        <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                                                                            <div className={`h-full ${barColor}`} style={{ width: `${Math.min(100, Math.max(0, pctRemaining))}%` }}></div>
+                                                                        </div>
+                                                                        {itemLowStock && (
+                                                                            <span className="text-xs text-red-500 mt-1 inline-block">⚠️ Stock bajo en almacenamiento</span>
+                                                                        )}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+
+                                                            {/* Acciones */}
+                                                            <div className="flex flex-wrap justify-center md:justify-end gap-2">
+                                                                {permissions.can_edit && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleOpenEdit(item)}
+                                                                        className="inline-flex h-fit items-center gap-2 px-3 py-2 rounded-xl font-semibold transition-all bg-green-600 border text-white border-white/20 hover:bg-green-700 active:translate-y-0.5 text-xs cursor-pointer"
+                                                                        title="Editar salida"
+                                                                    >
+                                                                        <span>✏️</span>
+                                                                        Editar
+                                                                    </button>
+                                                                )}
+                                                                {permissions.can_destroy && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleDelete(item.id)}
+                                                                        className="inline-flex items-center gap-2 px-3 py-2 rounded-xl font-semibold transition-all bg-red-500 hover:bg-red-600 text-white active:translate-y-0.5 text-xs cursor-pointer"
+                                                                        title="Eliminar salida"
+                                                                    >
+                                                                        <span>🗑️</span>
+                                                                        Eliminar
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {/* Métrica de Stock / Unidades y Cantidad Retirada */}
-                                    <div className="flex flex-row lg:flex-col items-center lg:items-end justify-between w-full lg:w-auto gap-4 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100">
-                                        <div className="text-left lg:text-right">
-                                            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Unidades Disponibles</p>
-                                            <div className="flex items-baseline gap-1.5 justify-start lg:justify-end mt-0.5">
-                                                <span className="text-xl font-black text-blue-900">{restantes}</span>
-                                                <span className="text-xs text-slate-400 font-bold">de {original}</span>
-                                            </div>
-                                            <div className="w-28 sm:w-36 bg-slate-200 rounded-full h-1.5 mt-1 overflow-hidden">
-                                                <div className={`${barColor} h-1.5 rounded-full transition-all`} style={{ width: `${Math.min(100, Math.max(0, pctRemaining))}%` }}></div>
-                                            </div>
-                                        </div>
-
-                                        <div className="text-center lg:text-right">
-                                            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Cantidad Retirada</p>
-                                            <p className="text-2xl font-black text-orange-600 mt-0.5">
-                                                {item.cantidad} <span className="text-sm">📦</span>
-                                            </p>
-                                        </div>
-
-                                        {/* Botones de Acción */}
-                                        <div className="flex items-center gap-2">
-                                            {permissions.can_edit && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleOpenEdit(item)}
-                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all bg-green-600 hover:bg-green-700 text-white text-xs shadow-xs active:translate-y-0.5 cursor-pointer"
-                                                >
-                                                    <span>✏️</span>
-                                                    <span>Editar</span>
-                                                </button>
-                                            )}
-
-                                            {permissions.can_destroy && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleDelete(item.id)}
-                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all bg-red-600 hover:bg-red-700 text-white text-xs shadow-xs active:translate-y-0.5 cursor-pointer"
-                                                >
-                                                    <span>🗑️</span>
-                                                    <span>Eliminar</span>
-                                                </button>
-                                            )}
-                                        </div>
+                                            );
+                                        })}
                                     </div>
                                 </div>
-                            </div>
-                        );
-                    })
+                            );
+                        })}
+                    </div>
                 )}
 
                 {/* Paginación */}
-                {pagination.last_page > 1 && (
-                    <div className="flex items-center justify-between px-4 py-3 bg-white rounded-2xl border border-slate-200 shadow-sm text-xs">
-                        <span className="text-slate-500 font-medium">
-                            Página {pagination.current_page} de {pagination.last_page} ({pagination.total} registros en total)
-                        </span>
-                        <div className="flex items-center gap-1">
-                            <button
-                                type="button"
-                                disabled={pagination.current_page <= 1}
-                                onClick={() => fetchSalidas(pagination.current_page - 1)}
-                                className={`px-3 py-1.5 rounded-xl font-bold transition-all ${
-                                    pagination.current_page <= 1
-                                        ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                                        : 'bg-blue-50 text-blue-900 hover:bg-blue-100 cursor-pointer'
-                                }`}
-                            >
-                                ◀ Anterior
-                            </button>
-
-                            <button
-                                type="button"
-                                disabled={pagination.current_page >= pagination.last_page}
-                                onClick={() => fetchSalidas(pagination.current_page + 1)}
-                                className={`px-3 py-1.5 rounded-xl font-bold transition-all ${
-                                    pagination.current_page >= pagination.last_page
-                                        ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                                        : 'bg-blue-50 text-blue-900 hover:bg-blue-100 cursor-pointer'
-                                }`}
-                            >
-                                Siguiente ▶
-                            </button>
-                        </div>
-                    </div>
-                )}
+                <Pagination
+                    pagination={pagination}
+                    itemCount={salidas.length}
+                    itemLabel="salida(s)"
+                    onPageChange={fetchSalidas}
+                    loading={loading}
+                />
             </div>
 
             {/* Modal de Crear / Editar Salida de Almacén (Portal al Body, estilo corporativo) */}
@@ -1498,108 +1578,88 @@ export default function SalidaAlmacenManagement() {
                                 <SearchableSelect
                                     label="🏢 Distribución Asignada (Gerencia / Área Destino)"
                                     required
-                                    icon="📍"
+                                    icon="🏢"
                                     options={modalDistribucionesOptions}
                                     value={formData.distribucion_almacenamiento_impresora_id}
-                                    onChange={(val) => {
-                                        setFormData(prev => ({
-                                            ...prev,
-                                            distribucion_almacenamiento_impresora_id: val
-                                        }));
-                                    }}
+                                    onChange={(val) => setFormData(prev => ({ ...prev, distribucion_almacenamiento_impresora_id: val }))}
                                     placeholder={
-                                        !formData.almacenamiento_impresora_id
-                                            ? 'Primero seleccione un consumible en almacén arriba...'
-                                            : modalDistribucionesOptions.length === 0
-                                                ? 'No hay distribuciones para este consumible'
-                                                : 'Seleccione la gerencia o área que recibirá el consumible...'
+                                        formData.almacenamiento_impresora_id
+                                            ? (modalDistribucionesOptions.length > 0 ? "Seleccione la gerencia y área de destino..." : "No hay distribuciones para este consumible")
+                                            : "Primero seleccione un consumible en almacén..."
                                     }
-                                    allLabel={null}
-                                    disabled={submitting || !formData.almacenamiento_impresora_id || modalDistribucionesOptions.length === 0}
+                                    disabled={submitting || !formData.almacenamiento_impresora_id}
                                     error={formErrors.distribucion_almacenamiento_impresora_id?.[0] || formErrors.distribucion_almacenamiento_impresora_id}
                                 />
 
-                                {selectedDistItem && (
-                                    <div className="mt-2 p-3 bg-green-50/70 rounded-xl border border-green-200/60 text-xs flex items-center justify-between">
-                                        <div>
-                                            <span className="font-bold text-green-900">
-                                                Destino: {selectedDistItem.gerencia?.gerencia || 'Gerencia'}
-                                            </span>
-                                            <p className="text-slate-600">
-                                                Área: {selectedDistItem.gerencia?.area?.area || 'Sin Área'}
-                                            </p>
-                                        </div>
-                                        <div className="text-right">
-                                            <span className="text-[10px] font-bold uppercase text-slate-400">Asignadas Disponibles</span>
-                                            <p className="font-black text-green-900 text-sm">
-                                                {maxAvailableQuantity} unds
-                                            </p>
-                                        </div>
-                                    </div>
+                                {formData.distribucion_almacenamiento_impresora_id && (
+                                    <p className="text-[11px] text-blue-800 font-semibold mt-1">
+                                        💡 Unidades disponibles para despachar: <span className="font-bold text-blue-950">{maxAvailableQuantity}</span>
+                                    </p>
                                 )}
                             </div>
 
-                            {/* Fila: Cantidad a Retirar y Observación */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label className="block text-xs font-bold text-blue-900 mb-1">
-                                        📦 Cantidad a Retirar <span className="text-red-500">*</span>
-                                    </label>
+                            {/* Cantidad */}
+                            <div>
+                                <label className="block text-xs font-bold text-blue-900 mb-1">
+                                    🔢 Cantidad a Despachar <span className="text-red-500">*</span>
+                                </label>
+                                <div className="relative">
                                     <input
                                         type="number"
                                         min="1"
                                         max={maxAvailableQuantity > 0 ? maxAvailableQuantity : undefined}
                                         value={formData.cantidad}
                                         onChange={(e) => setFormData(prev => ({ ...prev, cantidad: e.target.value }))}
-                                        className={`w-full px-3.5 py-2.5 text-xs font-bold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all ${
+                                        placeholder="1"
+                                        className={`w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all ${
                                             formErrors.cantidad ? 'border-red-400 bg-red-50' : 'border-white/20'
                                         }`}
                                         required
                                         disabled={submitting}
                                     />
                                     {maxAvailableQuantity > 0 && (
-                                        <p className="text-[11px] text-slate-500 mt-1">Máximo permitido: {maxAvailableQuantity} unds</p>
-                                    )}
-                                    {formErrors.cantidad && (
-                                        <p className="text-[11px] text-red-500 mt-1 font-medium">{formErrors.cantidad[0] || formErrors.cantidad}</p>
+                                        <button
+                                            type="button"
+                                            onClick={() => setFormData(prev => ({ ...prev, cantidad: maxAvailableQuantity }))}
+                                            className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 bg-blue-900 text-white text-[10px] font-bold rounded-lg hover:bg-blue-800 transition-all cursor-pointer"
+                                            title="Despachar el total disponible"
+                                        >
+                                            Máx ({maxAvailableQuantity})
+                                        </button>
                                     )}
                                 </div>
-
-                                <div>
-                                    <label className="block text-xs font-bold text-blue-900 mb-1">
-                                        📝 Ajuste / Observaciones
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={formData.ajuste_inventario}
-                                        onChange={(e) => setFormData(prev => ({ ...prev, ajuste_inventario: e.target.value }))}
-                                        placeholder="Ej: Entrega mensual, reposición de tóner..."
-                                        className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-white/20 bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all"
-                                        disabled={submitting}
-                                    />
-                                </div>
+                                {formErrors.cantidad && (
+                                    <p className="text-[11px] text-red-500 mt-1 font-medium">{formErrors.cantidad[0] || formErrors.cantidad}</p>
+                                )}
                             </div>
 
-                            {/* Botones de Acción del Modal */}
-                            <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+                            {/* Botones de Acción */}
+                            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
                                 <button
                                     type="button"
                                     disabled={submitting}
                                     onClick={handleCloseModal}
-                                    className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer"
+                                    className="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 transition-all cursor-pointer"
                                 >
-                                    Regresar
+                                    Cancelar
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={submitting}
-                                    className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer disabled:opacity-50"
+                                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 cursor-pointer disabled:opacity-50"
                                     style={{
-                                        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)'
+                                        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
                                     }}
                                 >
-                                    <span>💾</span>
-                                    <span>{submitting ? 'Procesando...' : (modalMode === 'create' ? 'Guardar Salida' : 'Actualizar Salida')}</span>
+                                    {submitting ? (
+                                        <>
+                                            <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                            <span>Guardando...</span>
+                                        </>
+                                    ) : (
+                                        <span>{modalMode === 'create' ? 'Registrar Salida' : 'Actualizar Salida'}</span>
+                                    )}
                                 </button>
                             </div>
                         </form>

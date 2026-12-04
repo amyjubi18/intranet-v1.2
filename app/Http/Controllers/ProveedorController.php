@@ -22,17 +22,23 @@ class ProveedorController extends Controller
 
         $query = Proveedore::query();
 
+        if ($request->filled('proveedor_id')) {
+            $query->where('id', $request->proveedor_id);
+        }
+
         if ($search) {
             $query->where('proveedor', 'LIKE', '%'.$search.'%');
         }
 
         $proveedores = $query->orderBy($sort, $direction)->paginate(15);
+        $all_proveedores = Proveedore::orderBy('proveedor', 'asc')->get();
 
         if ($request->wantsJson() || $request->is('api/*') || $request->ajax()) {
             return response()->json([
                 'status' => 200,
                 'data' => [
                     'proveedores' => $proveedores,
+                    'all_proveedores' => $all_proveedores,
                     'permissions' => [
                         'can_create' => Gate::allows('proveedor_create'),
                         'can_edit' => Gate::allows('proveedor_edit'),

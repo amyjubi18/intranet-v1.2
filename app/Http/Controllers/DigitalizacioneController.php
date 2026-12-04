@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Exception;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Hash;
 use App\Models\AreaAdscrita;
 use App\Models\TipoDocumento;
 use Illuminate\Http\Request;
@@ -18,12 +19,14 @@ class DigitalizacioneController extends Controller
     {
         abort_if(Gate::denies('digitalizaciones_index'), 403);
 
-        $search_general = $request->get('search_general', '') ?: $request->get('search', '');
+        $search_general = trim($request->get('search_general', '') ?: $request->get('search', '') ?: $request->get('busqueda', ''));
         $sort = $request->get('sort', 'created_at');
         $direction = $request->get('direction', 'desc');
 
-        // Validar dirección
+        // Validar ordenamiento y dirección
         $direction = in_array($direction, ['asc', 'desc']) ? $direction : 'desc';
+        $allowedSorts = ['id', 'created_at', 'cedula', 'nombre_apellido', 'salud'];
+        $sort = in_array($sort, $allowedSorts) ? $sort : 'created_at';
 
         $query = Digitalizacione::query()
             ->with('area_adscrita')
@@ -41,7 +44,23 @@ class DigitalizacioneController extends Controller
             });
         }
 
-        // Filtros avanzados
+        // Filtros avanzados directos (combinables entre sí)
+        if ($request->filled('area_adscrita_id')) {
+            $query->where('area_adscrita_id', $request->area_adscrita_id);
+        }
+
+        if ($request->filled('tipo_usuario')) {
+            $query->where('salud', $request->tipo_usuario);
+        }
+
+        if ($request->filled('tipo_documento_id')) {
+            $tipoDocId = $request->tipo_documento_id;
+            $query->whereHas('documentos', function ($q) use ($tipoDocId) {
+                $q->where('tipo_documento_id', $tipoDocId);
+            });
+        }
+
+        // Filtros avanzados (compatibilidad con filterType/secondFilter)
         if (request('filterType') && request('secondFilter')) {
             if (request('filterType') == 'area_adscrita_id') {
                 $query->where('area_adscrita_id', request('secondFilter'));
@@ -55,9 +74,14 @@ class DigitalizacioneController extends Controller
             $query->where(request('filterType'), 'LIKE', '%' . request('search') . '%');
         }
 
-        // Filtro por fecha
-        if (request('filterType') == 'fecha' && request('fecha_desde') && request('fecha_hasta')) {
-            $query->whereBetween('created_at', [request('fecha_desde'), request('fecha_hasta')]);
+        // Filtro por fecha (combinable o por filterType)
+        if ($request->filled('fecha_desde') && $request->filled('fecha_hasta')) {
+            $query->whereDate('created_at', '>=', $request->fecha_desde)
+                  ->whereDate('created_at', '<=', $request->fecha_hasta);
+        } elseif ($request->filled('fecha_desde')) {
+            $query->whereDate('created_at', '>=', $request->fecha_desde);
+        } elseif ($request->filled('fecha_hasta')) {
+            $query->whereDate('created_at', '<=', $request->fecha_hasta);
         }
 
         $digitalizaciones = $query->orderBy($sort, $direction)->paginate(15);
@@ -152,10 +176,23 @@ class DigitalizacioneController extends Controller
             }
 
             DB::commit();
+
+            if ($request->wantsJson() || $request->ajax() || $request->is('api/*')) {
+                return response()->json([
+                    'status' => 200,
+                    'success' => true,
+                    'message' => 'Documento(s) digitalizado(s) correctamente',
+                    'data' => $digitalizacione->load('area_adscrita', 'documentos.tipo_documento')
+                ]);
+            }
+
             return redirect()->route('gestion-humana.digitalizacion_documentos.index')
                 ->with('success', 'Documento(s) digitalizado(s) correctamente');
         } catch (Exception $e) {
             DB::rollBack();
+            if ($request->wantsJson() || $request->ajax() || $request->is('api/*')) {
+                return response()->json(['status' => 500, 'success' => false, 'message' => $e->getMessage()], 500);
+            }
             return back()->withErrors(['error' => $e->getMessage()]);
         }
     }
@@ -224,10 +261,23 @@ class DigitalizacioneController extends Controller
             }
 
             DB::commit();
+
+            if ($request->wantsJson() || $request->ajax() || $request->is('api/*')) {
+                return response()->json([
+                    'status' => 200,
+                    'success' => true,
+                    'message' => 'Documento actualizado correctamente',
+                    'data' => $digitalizacione->load('area_adscrita', 'documentos.tipo_documento')
+                ]);
+            }
+
             return redirect()->route('gestion-humana.digitalizacion_documentos.index')
                 ->with('success', 'Documento actualizado correctamente');
         } catch (Exception $e) {
             DB::rollBack();
+            if ($request->wantsJson() || $request->ajax() || $request->is('api/*')) {
+                return response()->json(['status' => 500, 'success' => false, 'message' => $e->getMessage()], 500);
+            }
             return back()->withErrors(['error' => $e->getMessage()]);
         }
     }
@@ -249,10 +299,22 @@ class DigitalizacioneController extends Controller
             $documento->delete();
 
             DB::commit();
+
+            if (request()->wantsJson() || request()->ajax() || request()->is('api/*')) {
+                return response()->json([
+                    'status' => 200,
+                    'success' => true,
+                    'message' => 'Documento eliminado correctamente'
+                ]);
+            }
+
             return redirect()->route('gestion-humana.digitalizacion_documentos.edit', $digitalizacione_id)
                 ->with('success', 'Documento eliminado correctamente');
         } catch (Exception $e) {
             DB::rollBack();
+            if (request()->wantsJson() || request()->ajax() || request()->is('api/*')) {
+                return response()->json(['status' => 500, 'success' => false, 'message' => $e->getMessage()], 500);
+            }
             return back()->withErrors(['error' => $e->getMessage()]);
         }
     }
@@ -270,7 +332,7 @@ class DigitalizacioneController extends Controller
             // Eliminar todos los documentos asociados
             foreach ($digitalizacione->documentos as $doc) {
                 if ($doc->ruta && file_exists(public_path('documentos_ogh/' . $doc->ruta))) {
-                    unlink(public_path('documentos_ogh/' . $doc->ruta));
+                    @unlink(public_path('documentos_ogh/' . $doc->ruta));
                 }
                 $doc->delete();
             }
@@ -278,11 +340,97 @@ class DigitalizacioneController extends Controller
             $digitalizacione->delete();
 
             DB::commit();
+
+            if (request()->wantsJson() || request()->ajax() || request()->is('api/*')) {
+                return response()->json([
+                    'status' => 200,
+                    'success' => true,
+                    'message' => 'Expediente eliminado correctamente'
+                ]);
+            }
+
             return redirect()->route('gestion-humana.digitalizacion_documentos.index')
                 ->with('success', 'Documento(s) eliminado(s) correctamente');
         } catch (Exception $e) {
             DB::rollBack();
+            if (request()->wantsJson() || request()->ajax() || request()->is('api/*')) {
+                return response()->json(['status' => 500, 'success' => false, 'message' => $e->getMessage()], 500);
+            }
             return back()->withErrors(['error' => $e->getMessage()]);
+        }
+    }
+
+    public function destroyMultiple(Request $request)
+    {
+        abort_if(Gate::denies('digitalizaciones_destroy'), 403);
+
+        $request->validate([
+            'ids' => 'required',
+            'password' => 'required|string',
+        ]);
+
+        if (!Hash::check($request->password, auth()->user()->password)) {
+            return response()->json(['success' => false, 'message' => 'La contraseña ingresada es incorrecta.'], 422);
+        }
+
+        $ids = is_array($request->ids) ? $request->ids : json_decode($request->ids, true);
+        if (!is_array($ids) || count($ids) === 0) {
+            return response()->json(['success' => false, 'message' => 'No se seleccionaron expedientes para eliminar.'], 422);
+        }
+
+        DB::beginTransaction();
+        try {
+            $digitalizaciones = Digitalizacione::whereIn('id', $ids)->with('documentos')->get();
+            $count = count($digitalizaciones);
+            foreach ($digitalizaciones as $dig) {
+                foreach ($dig->documentos as $doc) {
+                    if ($doc->ruta && file_exists(public_path('documentos_ogh/' . $doc->ruta))) {
+                        @unlink(public_path('documentos_ogh/' . $doc->ruta));
+                    }
+                    $doc->delete();
+                }
+                $dig->delete();
+            }
+            DB::commit();
+
+            return response()->json(['success' => true, 'message' => "Se eliminaron {$count} expedientes correctamente."]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['success' => false, 'message' => 'Error al eliminar expedientes: ' . $e->getMessage()], 500);
+        }
+    }
+
+    public function destroyAll(Request $request)
+    {
+        abort_if(Gate::denies('digitalizaciones_destroy'), 403);
+
+        $request->validate([
+            'password' => 'required|string',
+        ]);
+
+        if (!Hash::check($request->password, auth()->user()->password)) {
+            return response()->json(['success' => false, 'message' => 'La contraseña ingresada es incorrecta.'], 422);
+        }
+
+        DB::beginTransaction();
+        try {
+            $digitalizaciones = Digitalizacione::with('documentos')->get();
+            $count = count($digitalizaciones);
+            foreach ($digitalizaciones as $dig) {
+                foreach ($dig->documentos as $doc) {
+                    if ($doc->ruta && file_exists(public_path('documentos_ogh/' . $doc->ruta))) {
+                        @unlink(public_path('documentos_ogh/' . $doc->ruta));
+                    }
+                    $doc->delete();
+                }
+                $dig->delete();
+            }
+            DB::commit();
+
+            return response()->json(['success' => true, 'message' => "Se eliminaron todos los expedientes ({$count}) correctamente."]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['success' => false, 'message' => 'Error al eliminar todos los expedientes: ' . $e->getMessage()], 500);
         }
     }
 }

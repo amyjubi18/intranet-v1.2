@@ -3,156 +3,8 @@ import { createPortal } from 'react-dom';
 import Swal from 'sweetalert2';
 import { downloadWithProgress } from '../../utils/downloadWithProgress';
 import CameraScannerModal from '../ui/CameraScannerModal';
-
-/**
- * Selector buscable interactivo con autocompletado y diseño Tailwind
- */
-function SearchableSelect({
-    label,
-    options = [],
-    value,
-    onChange,
-    placeholder = 'Seleccionar...',
-    allLabel = 'Todos',
-    icon = '📋',
-    disabled = false,
-    error = null,
-    required = false
-}) {
-    const [isOpen, setIsOpen] = useState(false);
-    const [search, setSearch] = useState('');
-    const containerRef = useRef(null);
-
-    useEffect(() => {
-        function handleClickOutside(event) {
-            if (containerRef.current && !containerRef.current.contains(event.target)) {
-                setIsOpen(false);
-            }
-        }
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
-
-    // Elevar el contenedor padre inmediato para que el dropdown flote por encima de los demás campos y fechas
-    useEffect(() => {
-        if (containerRef.current && containerRef.current.parentElement) {
-            if (isOpen) {
-                containerRef.current.parentElement.style.zIndex = '99';
-                containerRef.current.parentElement.style.position = 'relative';
-            } else {
-                containerRef.current.parentElement.style.zIndex = '';
-            }
-        }
-    }, [isOpen]);
-
-    const filtered = useMemo(() => {
-        if (!search.trim()) return options;
-        const q = search.toLowerCase();
-        return options.filter(opt => {
-            const labelStr = (opt.label || opt.name || opt.text || String(opt.id || '')).toLowerCase();
-            return labelStr.includes(q);
-        });
-    }, [options, search]);
-
-    const selectedOption = options.find(opt => String(opt.id) === String(value));
-
-    return (
-        <div className={`relative w-full ${isOpen ? 'z-[99]' : 'z-20'}`} ref={containerRef}>
-            {label && (
-                <label className="block text-xs font-semibold text-blue-900 mb-1">
-                    {label}
-                </label>
-            )}
-            <button
-                type="button"
-                onClick={() => setIsOpen(!isOpen)}
-                className="select-spring-trigger w-full flex items-center justify-between gap-2 px-3 py-2 bg-blue-100/70 hover:bg-blue-100 text-slate-800 text-xs font-semibold rounded-xl border border-white/20 transition-all text-left shadow-2xs focus:ring-2 focus:ring-blue-600 focus:outline-none"
-            >
-                <div className="flex items-center gap-1.5 truncate">
-                    <span className="text-xs opacity-70">{icon}</span>
-                    <span className="truncate">
-                        {selectedOption ? selectedOption.label : placeholder}
-                    </span>
-                </div>
-                <div className="flex items-center gap-1 flex-shrink-0">
-                    {value ? (
-                        <span
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onChange('');
-                            }}
-                            className="text-slate-400 hover:text-red-600 p-0.5 cursor-pointer font-bold text-xs"
-                            title="Quitar filtro"
-                        >
-                            ✕
-                        </span>
-                    ) : null}
-                    <span className={`text-[10px] text-slate-500 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}>▼</span>
-                </div>
-            </button>
-
-            {isOpen && (
-                <div className="select-spring-menu absolute z-[100] left-0 mt-1 w-full min-w-[240px] bg-white border border-slate-200 rounded-2xl shadow-2xl p-2.5 ring-1 ring-black/5">
-                    <div className="relative mb-2">
-                        <input
-                            type="text"
-                            autoFocus
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Buscar en la lista..."
-                            className="w-full pl-7 pr-3 py-1.5 text-xs bg-slate-50 rounded-xl border border-slate-200 focus:border-blue-500 focus:bg-white focus:outline-none transition-all"
-                        />
-                        <span className="absolute left-2.5 top-1.5 text-xs text-slate-400">🔍</span>
-                    </div>
-
-                    <div className="max-h-48 overflow-y-auto space-y-1 text-xs pr-0.5">
-                        <div
-                            onClick={() => {
-                                onChange('');
-                                setIsOpen(false);
-                                setSearch('');
-                            }}
-                            className={`select-spring-item px-3 py-2 rounded-xl cursor-pointer font-medium transition-all ${
-                                !value ? 'bg-blue-900 text-white font-bold shadow-xs' : 'text-slate-600 hover:bg-blue-50'
-                            }`}
-                        >
-                            {allLabel}
-                        </div>
-
-                        {filtered.length === 0 ? (
-                            <div className="px-3 py-2 text-center text-xs text-slate-400 font-medium">
-                                Sin coincidencias
-                            </div>
-                        ) : (
-                            filtered.map((opt, idx) => {
-                                const isSelected = String(opt.id) === String(value);
-                                return (
-                                    <div
-                                        key={opt.id}
-                                        onClick={() => {
-                                            onChange(opt.id);
-                                            setIsOpen(false);
-                                            setSearch('');
-                                        }}
-                                        style={{ animationDelay: `${Math.min((idx + 1) * 35, 300)}ms` }}
-                                        className={`select-spring-item px-3 py-2 rounded-xl cursor-pointer transition-all truncate flex items-center justify-between ${
-                                            isSelected
-                                                ? 'bg-blue-900 text-white font-bold shadow-xs'
-                                                : 'text-slate-700 hover:bg-blue-50 hover:text-blue-900'
-                                        }`}
-                                    >
-                                        <span className="truncate">{opt.label}</span>
-                                        {isSelected && <span className="ml-1 text-xs font-bold text-white">✓</span>}
-                                    </div>
-                                );
-                            })
-                        )}
-                    </div>
-                </div>
-            )}
-        </div>
-    );
-}
+import Pagination from '../ui/Pagination';
+import SearchableSelect from '../ui/SearchableSelect';
 
 /**
  * Calcula el estado de stock y color según las reglas:
@@ -1138,15 +990,9 @@ export default function InventarioOficinas() {
                             </div>
                         </div>
 
-                        {/* Panel desplegable animado tipo acordeón con CSS Grid auto-height */}
-                        <div
-                            className={`grid transition-all duration-500 ease-in-out ${
-                                showAdvancedFilters
-                                    ? 'grid-rows-[1fr] opacity-100 mt-3 visible'
-                                    : 'grid-rows-[0fr] opacity-0 invisible mt-0 pointer-events-none'
-                            }`}
-                        >
-                            <div className={`${showAdvancedFilters ? 'overflow-visible' : 'overflow-hidden'} transition-all duration-300`}>
+                        {/* Panel desplegable animado tipo acordeón condicional para asegurar inicio cerrado */}
+                        {showAdvancedFilters && (
+                            <div className="pt-2 animate-fadeIn overflow-visible">
                                 <div className="p-5 bg-gradient-to-br from-blue-50/70 to-slate-50/90 rounded-2xl border border-blue-100 shadow-md relative z-40 overflow-visible">
                                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-20 overflow-visible">
                                         {/* Proveedor */}
@@ -1299,7 +1145,7 @@ export default function InventarioOficinas() {
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        )}
                     </div>
                 </div>
             </div>
@@ -1485,36 +1331,16 @@ export default function InventarioOficinas() {
             </div>
 
             {/* Paginación */}
-            {pagination.total > pagination.per_page && (
-                <div className="px-6 mb-8">
-                    <div className="bg-white border border-white/20 backdrop-blur-md rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-                        <div className="text-xs text-slate-600 font-medium">
-                            Mostrando <span className="font-bold">{pagination.from || 0}</span> a <span className="font-bold">{pagination.to || 0}</span> de <span className="font-bold">{pagination.total}</span> registros
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                disabled={pagination.current_page <= 1}
-                                onClick={() => fetchInventario(pagination.current_page - 1)}
-                                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-100 text-slate-700 hover:bg-blue-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                Anterior
-                            </button>
-                            <span className="text-xs font-bold text-blue-900 px-2">
-                                Página {pagination.current_page} de {pagination.last_page}
-                            </span>
-                            <button
-                                type="button"
-                                disabled={pagination.current_page >= pagination.last_page}
-                                onClick={() => fetchInventario(pagination.current_page + 1)}
-                                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-100 text-slate-700 hover:bg-blue-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                Siguiente
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <div className="px-6 mb-8">
+                <Pagination
+                    pagination={pagination}
+                    itemCount={inventario.length}
+                    itemLabel="registro(s)"
+                    onPageChange={fetchInventario}
+                    loading={loading}
+                    className="mt-4"
+                />
+            </div>
 
             {/* Modal de Crear / Editar Inventario de Oficina (Diseño moderno con degradado corporativo y SearchableSelect) */}
             {modalOpen && createPortal(
@@ -1630,106 +1456,78 @@ export default function InventarioOficinas() {
                             {/* Fila 2: Artículo y Unidad de Medida */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-xs font-bold text-blue-900 mb-1">
-                                        📦 Artículo <span className="text-red-500">*</span>
-                                    </label>
-                                    <select
-                                        value={formData.articulo_id}
-                                        onChange={(e) => handleArticuloChange(e.target.value)}
-                                        className={`w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all ${
-                                            formErrors.articulo_id ? 'border-red-400 bg-red-50' : 'border-white/20'
-                                        }`}
+                                    <SearchableSelect
+                                        label="📦 Artículo"
+                                        icon="📦"
                                         required
+                                        allLabel={null}
+                                        placeholder="Seleccione un Artículo..."
+                                        options={(catalogs.articulos || []).map((art) => ({
+                                            id: art.id,
+                                            label: `${String(art.id).padStart(4, '0')} - ${art.articulo}`
+                                        }))}
+                                        value={formData.articulo_id}
+                                        onChange={(val) => handleArticuloChange(val)}
+                                        error={formErrors.articulo_id?.[0] || formErrors.articulo_id}
                                         disabled={submitting}
-                                    >
-                                        <option value="">Seleccione un Artículo</option>
-                                        {(catalogs.articulos || []).map((art) => (
-                                            <option key={art.id} value={art.id}>
-                                                {String(art.id).padStart(4, '0')} - {art.articulo}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {formErrors.articulo_id && (
-                                        <p className="text-[11px] text-red-500 mt-1 font-medium">{formErrors.articulo_id[0] || formErrors.articulo_id}</p>
-                                    )}
+                                    />
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-bold text-blue-900 mb-1">
-                                        📏 Unidad de Medida <span className="text-red-500">*</span>
-                                    </label>
-                                    <select
-                                        value={formData.unidad_medida_id}
-                                        onChange={(e) => handleFormChange('unidad_medida_id', e.target.value)}
-                                        className={`w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all ${
-                                            formErrors.unidad_medida_id ? 'border-red-400 bg-red-50' : 'border-white/20'
-                                        }`}
+                                    <SearchableSelect
+                                        label="📏 Unidad de Medida"
+                                        icon="📏"
                                         required
+                                        allLabel={null}
+                                        placeholder="Seleccione Unidad de Medida..."
+                                        options={(catalogs.unidad_medidas || []).map((u) => ({
+                                            id: u.id,
+                                            label: u.unidad_medida
+                                        }))}
+                                        value={formData.unidad_medida_id}
+                                        onChange={(val) => handleFormChange('unidad_medida_id', val)}
+                                        error={formErrors.unidad_medida_id?.[0] || formErrors.unidad_medida_id}
                                         disabled={submitting}
-                                    >
-                                        <option value="">Seleccione Unidad de Medida</option>
-                                        {(catalogs.unidad_medidas || []).map((u) => (
-                                            <option key={u.id} value={u.id}>
-                                                {u.unidad_medida}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {formErrors.unidad_medida_id && (
-                                        <p className="text-[11px] text-red-500 mt-1 font-medium">{formErrors.unidad_medida_id[0] || formErrors.unidad_medida_id}</p>
-                                    )}
+                                    />
                                 </div>
                             </div>
 
                             {/* Fila 3: Proveedor y Ubicación */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-xs font-bold text-blue-900 mb-1">
-                                        🏭 Proveedor <span className="text-red-500">*</span>
-                                    </label>
-                                    <select
-                                        value={formData.proveedore_id}
-                                        onChange={(e) => handleFormChange('proveedore_id', e.target.value)}
-                                        className={`w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all ${
-                                            formErrors.proveedore_id ? 'border-red-400 bg-red-50' : 'border-white/20'
-                                        }`}
+                                    <SearchableSelect
+                                        label="🏭 Proveedor"
+                                        icon="🏭"
                                         required
+                                        allLabel={null}
+                                        placeholder="Seleccione Proveedor..."
+                                        options={(catalogs.proveedores || []).map((p) => ({
+                                            id: p.id,
+                                            label: p.proveedor
+                                        }))}
+                                        value={formData.proveedore_id}
+                                        onChange={(val) => handleFormChange('proveedore_id', val)}
+                                        error={formErrors.proveedore_id?.[0] || formErrors.proveedore_id}
                                         disabled={submitting}
-                                    >
-                                        <option value="">Seleccione Proveedor</option>
-                                        {(catalogs.proveedores || []).map((p) => (
-                                            <option key={p.id} value={p.id}>
-                                                {p.proveedor}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {formErrors.proveedore_id && (
-                                        <p className="text-[11px] text-red-500 mt-1 font-medium">{formErrors.proveedore_id[0] || formErrors.proveedore_id}</p>
-                                    )}
+                                    />
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-bold text-blue-900 mb-1">
-                                        📍 Ubicación <span className="text-red-500">*</span>
-                                    </label>
-                                    <select
-                                        value={formData.ubicacion_id}
-                                        onChange={(e) => handleFormChange('ubicacion_id', e.target.value)}
-                                        className={`w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border bg-blue-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all ${
-                                            formErrors.ubicacion_id ? 'border-red-400 bg-red-50' : 'border-white/20'
-                                        }`}
+                                    <SearchableSelect
+                                        label="📍 Ubicación"
+                                        icon="📍"
                                         required
+                                        allLabel={null}
+                                        placeholder="Seleccione Ubicación..."
+                                        options={(catalogs.ubicaciones || []).map((ub) => ({
+                                            id: ub.id,
+                                            label: ub.ubicacion
+                                        }))}
+                                        value={formData.ubicacion_id}
+                                        onChange={(val) => handleFormChange('ubicacion_id', val)}
+                                        error={formErrors.ubicacion_id?.[0] || formErrors.ubicacion_id}
                                         disabled={submitting}
-                                    >
-                                        <option value="">Seleccione Ubicación</option>
-                                        {(catalogs.ubicaciones || []).map((ub) => (
-                                            <option key={ub.id} value={ub.id}>
-                                                {ub.ubicacion}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {formErrors.ubicacion_id && (
-                                        <p className="text-[11px] text-red-500 mt-1 font-medium">{formErrors.ubicacion_id[0] || formErrors.ubicacion_id}</p>
-                                    )}
+                                    />
                                 </div>
                             </div>
 

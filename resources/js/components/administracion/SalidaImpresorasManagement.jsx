@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import Swal from 'sweetalert2';
 import { downloadWithProgress } from '../../utils/downloadWithProgress';
+import Pagination from '../ui/Pagination';
 
 export default function SalidaImpresorasManagement() {
     const [salidas, setSalidas] = useState([]);
@@ -724,15 +725,9 @@ export default function SalidaImpresorasManagement() {
                             </div>
                         </div>
 
-                        {/* Fila 3: Cajón colapsable animado tipo acordeón */}
-                        <div
-                            className={`grid transition-all duration-500 ease-in-out ${
-                                showAdvancedFilters
-                                    ? 'grid-rows-[1fr] opacity-100 mt-3 visible'
-                                    : 'grid-rows-[0fr] opacity-0 invisible mt-0 pointer-events-none'
-                            }`}
-                        >
-                            <div className={`${showAdvancedFilters ? 'overflow-visible' : 'overflow-hidden'} transition-all duration-300`}>
+                        {/* Fila 3: Cajón colapsable animado condicional para asegurar inicio cerrado */}
+                        {showAdvancedFilters && (
+                            <div className="pt-2 animate-fadeIn overflow-visible">
                                 <div className="p-5 bg-gradient-to-br from-blue-50/70 to-slate-50/90 rounded-2xl border border-blue-100 shadow-md relative z-40 overflow-visible">
                                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                                         {/* Consumible */}
@@ -881,7 +876,7 @@ export default function SalidaImpresorasManagement() {
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        )}
                     </div>
                 </div>
             </div>
@@ -1016,31 +1011,14 @@ export default function SalidaImpresorasManagement() {
                     )}
 
                     {/* Paginación */}
-                    {pagination.last_page > 1 && (
-                        <div className="p-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
-                            <span className="text-slate-500 font-semibold">
-                                Mostrando página {pagination.current_page} de {pagination.last_page} ({pagination.total} salidas)
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                                <button
-                                    type="button"
-                                    onClick={() => fetchSalidas(pagination.current_page - 1)}
-                                    disabled={pagination.current_page <= 1}
-                                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-                                >
-                                    Anterior
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => fetchSalidas(pagination.current_page + 1)}
-                                    disabled={pagination.current_page >= pagination.last_page}
-                                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-                                >
-                                    Siguiente
-                                </button>
-                            </div>
-                        </div>
-                    )}
+                    <Pagination
+                        pagination={pagination}
+                        itemCount={salidas.length}
+                        itemLabel="salida(s)"
+                        onPageChange={fetchSalidas}
+                        loading={loading}
+                        className="p-4 border-t border-slate-100"
+                    />
                 </div>
             </div>
 

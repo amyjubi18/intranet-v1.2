@@ -1,9 +1,13 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import Swal from 'sweetalert2';
+import SearchableSelect from '../ui/SearchableSelect';
+import Pagination from '../ui/Pagination';
+import Modal from '../ui/Modal';
 
 export default function UsuariosAdministrativosManagement() {
     const [usuarios, setUsuarios] = useState([]);
+    const [todosLosUsuarios, setTodosLosUsuarios] = useState([]);
     const [unidades, setUnidades] = useState([]);
     const [pagination, setPagination] = useState({
         current_page: 1,
@@ -14,7 +18,9 @@ export default function UsuariosAdministrativosManagement() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [search, setSearch] = useState('');
+    const [filterUsuario, setFilterUsuario] = useState('');
     const [filterUnidad, setFilterUnidad] = useState('');
+    const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
     const [sortDirection, setSortDirection] = useState('asc');
     const [permissions, setPermissions] = useState({
         can_create: true,
@@ -57,6 +63,7 @@ export default function UsuariosAdministrativosManagement() {
             });
             if (search.trim()) params.append('search', search.trim());
             if (filterUnidad) params.append('unidad', filterUnidad);
+            if (filterUsuario) params.append('usuario', filterUsuario);
 
             const res = await fetch(`/administracion/usuario_administrativo?${params.toString()}`, {
                 headers: {
@@ -84,6 +91,10 @@ export default function UsuariosAdministrativosManagement() {
                 per_page: resData.per_page || 15
             });
 
+            if (json.data?.todos_los_usuarios) {
+                setTodosLosUsuarios(json.data.todos_los_usuarios);
+            }
+
             if (json.data?.unidades_administrativas) {
                 setUnidades(json.data.unidades_administrativas);
             }
@@ -97,7 +108,7 @@ export default function UsuariosAdministrativosManagement() {
         } finally {
             setLoading(false);
         }
-    }, [search, filterUnidad, sortDirection]);
+    }, [search, filterUnidad, filterUsuario, sortDirection]);
 
     // Filtrado en tiempo real con debounce
     useEffect(() => {
@@ -105,7 +116,7 @@ export default function UsuariosAdministrativosManagement() {
             fetchUsuarios(1);
         }, 250);
         return () => clearTimeout(timer);
-    }, [search, filterUnidad, sortDirection, fetchUsuarios]);
+    }, [search, filterUnidad, filterUsuario, sortDirection, fetchUsuarios]);
 
     // Abrir modal de creación
     const handleOpenCreate = () => {
@@ -254,15 +265,56 @@ export default function UsuariosAdministrativosManagement() {
         }
     };
 
+    const usuarioOptions = useMemo(() => {
+        const source = todosLosUsuarios.length > 0 ? todosLosUsuarios : usuarios;
+        const filteredByUnidad = filterUnidad
+            ? source.filter(u => !u.unidad_administrativa_id || String(u.unidad_administrativa_id) === String(filterUnidad))
+            : source;
+        return filteredByUnidad.map(u => ({
+            id: u.id,
+            label: u.usuario_administrativo,
+            badge: 'Usuario'
+        }));
+    }, [todosLosUsuarios, usuarios, filterUnidad]);
+
+    const unidadOptions = useMemo(() => {
+        return unidades.map(u => ({
+            id: u.id,
+            label: u.name,
+            badge: 'Unidad'
+        }));
+    }, [unidades]);
+
+    const clearFilters = () => {
+        setSearch('');
+        setFilterUsuario('');
+        setFilterUnidad('');
+    };
+
+    const handleFilterUnidadChange = (val) => {
+        setFilterUnidad(val);
+        if (val && filterUsuario) {
+            const source = todosLosUsuarios.length > 0 ? todosLosUsuarios : usuarios;
+            const currentUsr = source.find(u => String(u.id) === String(filterUsuario));
+            if (currentUsr && currentUsr.unidad_administrativa_id && String(currentUsr.unidad_administrativa_id) !== String(val)) {
+                setFilterUsuario('');
+            }
+        }
+    };
+
+    const activeFiltersCount = (filterUsuario ? 1 : 0) + (filterUnidad ? 1 : 0);
+    const hasActiveFilters = Boolean(search || activeFiltersCount > 0);
+
     return (
         <div className="w-full">
-            {/* Filtros y controles en tiempo real (Diseño Original Exacto) */}
-            <div className="sticky top-0 z-10 px-6 mb-6">
+            {/* Barra Superior de Filtros y Controles estilo Artículos y Tipo de Impresoras */}
+            <div className="sticky top-0 z-30 px-6 mb-6">
                 <div className="p-6 bg-white border border-white/20 backdrop-blur-md rounded-2xl shadow-sm">
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                        <div className="flex flex-wrap items-center gap-4">
-                            {/* Buscador en tiempo real */}
-                            <div className="relative">
+                    <div className="flex flex-col gap-4">
+                        {/* Fila Superior: Buscador + Botón Crear */}
+                        <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3.5 sm:gap-4 pb-4 border-b border-gray-100">
+                            {/* Buscador de texto libre en tiempo real */}
+                            <div className="relative flex-1 min-w-[260px] max-w-2xl">
                                 <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                                     🔍
                                 </span>
@@ -270,14 +322,14 @@ export default function UsuariosAdministrativosManagement() {
                                     type="text"
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="Buscar usuario administrativo en tiempo real..."
-                                    className="w-72 pl-10 pr-9 py-2 text-sm bg-blue-100 border border-white/20 backdrop-blur-md rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                                    placeholder="Buscar usuario administrativo..."
+                                    className="w-full pl-10 pr-10 py-2.5 bg-blue-100/70 border border-transparent rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all shadow-xs"
                                 />
                                 {search && (
                                     <button
                                         type="button"
                                         onClick={() => setSearch('')}
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 font-bold"
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 font-bold text-xs"
                                         title="Limpiar búsqueda"
                                     >
                                         ✕
@@ -285,62 +337,127 @@ export default function UsuariosAdministrativosManagement() {
                                 )}
                             </div>
 
-                            {/* Filtro por Unidad Administrativa en tiempo real */}
-                            <select
-                                value={filterUnidad}
-                                onChange={(e) => setFilterUnidad(e.target.value)}
-                                className="px-4 py-2 text-sm bg-blue-100 border border-white/20 backdrop-blur-md rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-                            >
-                                <option value="">Todas las unidades administrativas</option>
-                                {unidades.map(u => (
-                                    <option key={u.id} value={u.id}>{u.name}</option>
-                                ))}
-                            </select>
-
-                            {(search || filterUnidad) && (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setSearch('');
-                                        setFilterUnidad('');
-                                    }}
-                                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold transition-all bg-blue-900 text-white hover:bg-blue-800 active:translate-y-0.5 text-sm cursor-pointer shadow-xs"
-                                >
-                                    🗑️ Limpiar
-                                </button>
-                            )}
-
-                            {/* Selector de ordenamiento */}
-                            <div className="flex items-center gap-1 ml-2">
-                                <span className="text-xs text-gray-500">Ordenar por:</span>
-                                <button
-                                    type="button"
-                                    onClick={() => setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc')}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-lg font-semibold bg-blue-100 text-blue-900 hover:bg-blue-200 transition-colors"
-                                >
-                                    <span>Usuario</span>
-                                    <span>{sortDirection === 'asc' ? '⬆️' : '⬇️'}</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Botón Nuevo */}
-                        <div className="flex items-center gap-3">
+                            {/* Botón Crear */}
                             {permissions.can_create && (
                                 <button
                                     type="button"
                                     onClick={handleOpenCreate}
-                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 cursor-pointer ml-auto"
-                                style={{
-                                    background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
-                                    boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
-                                }}
+                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 cursor-pointer shrink-0"
+                                    style={{
+                                        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
+                                    }}
                                 >
                                     <span>➕</span>
-                                    Nuevo
+                                    <span>Nuevo Usuario Administrativo</span>
                                 </button>
                             )}
                         </div>
+
+                        {/* Fila de Control: Botón Filtros Avanzados + Limpiar + Ordenar */}
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all text-xs uppercase tracking-wider text-white shadow-md active:translate-y-0.5 cursor-pointer"
+                                    style={{
+                                        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
+                                    }}
+                                >
+                                    <span>⚡ Filtros Avanzados</span>
+                                    {activeFiltersCount > 0 && (
+                                        <span className="w-5 h-5 rounded-full bg-blue-500 text-white text-xs font-bold flex items-center justify-center shadow-xs">
+                                            {activeFiltersCount}
+                                        </span>
+                                    )}
+                                    <svg
+                                        className={`w-3.5 h-3.5 transition-transform duration-300 transform ${showAdvancedFilters ? 'rotate-180' : 'rotate-0'}`}
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                </button>
+
+                                {activeFiltersCount > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={clearFilters}
+                                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 transition-colors cursor-pointer"
+                                    >
+                                        <span>✕</span>
+                                        <span>Limpiar Filtros ({activeFiltersCount})</span>
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Selector de ordenamiento */}
+                            <div className="flex items-center gap-3 ml-auto flex-wrap">
+                                <div className="flex items-center gap-1.5">
+                                    <span className="text-xs text-gray-500 font-medium">Ordenar:</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc')}
+                                        className="px-2.5 py-1.5 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-bold transition-all cursor-pointer"
+                                        title="Alternar orden A-Z / Z-A"
+                                    >
+                                        {sortDirection === 'asc' ? 'A ➜ Z' : 'Z ➜ A'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Badges de filtros activos */}
+                        {activeFiltersCount > 0 && (
+                            <div className="flex flex-wrap items-center gap-2 text-xs pt-1">
+                                {filterUsuario && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
+                                        <span>Usuario: {usuarioOptions.find(o => String(o.id) === String(filterUsuario))?.label || todosLosUsuarios.find(u => String(u.id) === String(filterUsuario))?.usuario_administrativo || filterUsuario}</span>
+                                        <button type="button" onClick={() => setFilterUsuario('')} className="hover:text-red-600 font-bold ml-1 cursor-pointer">✕</button>
+                                    </span>
+                                )}
+                                {filterUnidad && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-semibold border border-blue-200">
+                                        <span>Unidad: {unidadOptions.find(o => String(o.id) === String(filterUnidad))?.label || filterUnidad}</span>
+                                        <button type="button" onClick={() => setFilterUnidad('')} className="hover:text-red-600 font-bold ml-1 cursor-pointer">✕</button>
+                                    </span>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Cajón de Filtros Avanzados */}
+                        {showAdvancedFilters && (
+                            <div className="pt-3 border-t border-gray-100 animate-fadeIn">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    {/* Select Filtrable: Usuario */}
+                                    <div className="w-full">
+                                        <SearchableSelect
+                                            options={usuarioOptions}
+                                            value={filterUsuario}
+                                            onChange={setFilterUsuario}
+                                            placeholder="Todos los usuarios administrativos"
+                                            allLabel="Todos los usuarios administrativos"
+                                            icon="👤"
+                                        />
+                                    </div>
+
+                                    {/* Select Filtrable: Unidad Administrativa */}
+                                    <div className="w-full">
+                                        <SearchableSelect
+                                            options={unidadOptions}
+                                            value={filterUnidad}
+                                            onChange={handleFilterUnidadChange}
+                                            placeholder="Todas las unidades administrativas"
+                                            allLabel="Todas las unidades administrativas"
+                                            icon="🏛️"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
@@ -423,91 +540,35 @@ export default function UsuariosAdministrativosManagement() {
                 )}
 
                 {/* Paginación en tiempo real */}
-                {pagination.last_page > 1 && (
-                    <div className="flex justify-center mt-8">
-                        <div className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs flex items-center gap-2">
-                            <button
-                                type="button"
-                                onClick={() => fetchUsuarios(pagination.current_page - 1)}
-                                disabled={pagination.current_page <= 1}
-                                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-                            >
-                                Anterior
-                            </button>
-                            <span className="text-xs font-bold text-blue-900 px-3">
-                                Página {pagination.current_page} de {pagination.last_page} ({pagination.total} registros)
-                            </span>
-                            <button
-                                type="button"
-                                onClick={() => fetchUsuarios(pagination.current_page + 1)}
-                                disabled={pagination.current_page >= pagination.last_page}
-                                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-                            >
-                                Siguiente
-                            </button>
-                        </div>
-                    </div>
-                )}
+                <Pagination
+                    pagination={pagination}
+                    itemCount={usuarios.length}
+                    itemLabel="usuario(s)"
+                    onPageChange={fetchUsuarios}
+                    loading={loading}
+                />
             </div>
 
             {/* Modal Crear / Editar */}
-            {modalOpen && createPortal(
-                <div
-                    className="fixed inset-0 z-[99999999] flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-md animate-modal-backdrop overflow-y-auto"
-                    style={{
-                        position: 'fixed',
-                        inset: 0,
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        width: '100%',
-                        height: '100%',
-                        zIndex: 99999999,
-                        backgroundColor: 'rgba(15, 23, 42, 0.65)',
-                        backdropFilter: 'blur(8px)',
-                        WebkitBackdropFilter: 'blur(8px)'
-                    }}
-                    onClick={(e) => {
-                        if (e.target === e.currentTarget && !submitting) handleCloseModal();
-                    }}
-                >
-                    <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 sm:p-8 border border-slate-200 my-8 animate-modal-expand">
-                        {/* Cabecera del modal */}
-                        <div className="flex items-center justify-between pb-4 mb-6 border-b border-slate-200">
+            <Modal
+                isOpen={modalOpen}
+                onClose={handleCloseModal}
+                title={modalMode === 'create' ? 'Registrar Usuario Administrativo' : 'Editar Usuario Administrativo'}
+                subtitle={modalMode === 'create' ? 'Registra un nuevo usuario administrativo en el sistema' : 'Modificar información del usuario administrativo'}
+                maxWidth="max-w-lg"
+                disabled={submitting}
+            >
+                        <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-5">
                             <div>
-                                <h3 className="text-xl font-bold text-slate-800">
-                                    {modalMode === 'create' ? 'Crear Usuario Administrativo' : 'Editar Usuario Administrativo'}
-                                </h3>
-                                <p className="text-xs text-slate-500 mt-0.5">
-                                    {modalMode === 'create'
-                                        ? 'Registra un nuevo usuario administrativo en el sistema'
-                                        : 'Modificar información del usuario administrativo'}
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={handleCloseModal}
-                                disabled={submitting}
-                                className="modal-close-btn"
-                                title="Cerrar modal"
-                            >
-                                ✕
-                            </button>
-                        </div>
-
-                        {/* Formulario */}
-                        <form onSubmit={handleSubmit} className="space-y-5">
-                            <div>
-                                <label className="block text-sm font-semibold text-slate-700 mb-2">
-                                    Usuario Administrativo: <span className="text-red-500">*</span>
+                                <label className="block text-xs font-bold text-blue-900 uppercase tracking-wide mb-1.5">
+                                    👔 Usuario Administrativo <span className="text-red-500">*</span>
                                 </label>
                                 <input
                                     type="text"
                                     value={formData.usuario_administrativo}
                                     onChange={(e) => setFormData({ ...formData, usuario_administrativo: e.target.value })}
                                     placeholder="Ingrese el nombre del usuario administrativo..."
-                                    className="w-full bg-blue-100 border-none rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                                    className="w-full bg-[#f0f5ff] border border-blue-200/60 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
                                     required
                                     autoFocus
                                     disabled={submitting}
@@ -518,72 +579,54 @@ export default function UsuariosAdministrativosManagement() {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-semibold text-slate-700 mb-2">
-                                    Unidad Administrativa: <span className="text-red-500">*</span>
-                                </label>
-                                <select
-                                    value={formData.unidad_administrativa_id}
-                                    onChange={(e) => setFormData({ ...formData, unidad_administrativa_id: e.target.value })}
-                                    className="w-full bg-blue-100 border-none rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                                <SearchableSelect
+                                    label="Unidad Administrativa"
+                                    icon="🏛️"
                                     required
+                                    allLabel={null}
+                                    placeholder="Seleccione una unidad administrativa..."
+                                    options={(unidades || []).map(u => ({ id: u.id, label: u.name }))}
+                                    value={formData.unidad_administrativa_id}
+                                    onChange={(val) => setFormData({ ...formData, unidad_administrativa_id: val })}
+                                    error={formErrors.unidad_administrativa_id ? formErrors.unidad_administrativa_id[0] : null}
                                     disabled={submitting}
-                                >
-                                    <option value="">Seleccione una opción</option>
-                                    {unidades.map(u => (
-                                        <option key={u.id} value={u.id}>{u.name}</option>
-                                    ))}
-                                </select>
-                                {formErrors.unidad_administrativa_id && (
-                                    <p className="mt-1 text-xs text-red-500 font-semibold">{formErrors.unidad_administrativa_id[0]}</p>
-                                )}
+                                />
                             </div>
 
-                            {/* Botones de acción unificados */}
-                            <div className="flex items-center justify-between gap-4 pt-6 border-t border-slate-200">
+                            {/* Botones de acción */}
+                            <div className="flex items-center justify-between gap-4 pt-5 border-t border-slate-200 mt-6">
                                 <button
                                     type="button"
                                     onClick={handleCloseModal}
                                     disabled={submitting}
-                                    className="btn-save inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-white transition-all duration-300 disabled:opacity-60 text-sm hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer shadow-md"
-                                    style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)'
-                                    }}
+                                    className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
                                 >
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" className="mr-1 fill-white" viewBox="0 0 24 24">
-                                        <path d="M11 7.05V4a1 1 0 0 0-1-1 1 1 0 0 0-.7.29l-7 7a1 1 0 0 0 0 1.42l7 7A1 1 0 0 0 11 18v-3.1h.85a10.89 10.89 0 0 1 8.36 3.72 1 1 0 0 0 1.11.35A1 1 0 0 0 22 18c0-9.12-8.08-10.68-11-10.95zm.85 5.83a14.74 14.74 0 0 0-2 .13A1 1 0 0 0 9 14v1.59L4.42 11 9 6.41V8a1 1 0 0 0 1 1c.91 0 8.11.2 9.67 6.43a13.07 13.07 0 0 0-7.82-2.55z"></path>
-                                    </svg>
-                                    <span>Regresar</span>
+                                    Regresar
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={submitting}
-                                    className="btn-save inline-flex items-center justify-center gap-2 px-8 py-3 text-sm font-bold text-white rounded-xl shadow-md transition-all duration-300 disabled:opacity-50 hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer"
+                                    className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white transition-all duration-300 shadow-md hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer flex items-center gap-2 disabled:opacity-50"
                                     style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)'
+                                        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
                                     }}
                                 >
                                     {submitting ? (
                                         <>
-                                            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                                             <span>Guardando...</span>
                                         </>
                                     ) : (
                                         <>
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" className="mr-1" viewBox="0 0 24 24" style={{ fill: 'rgba(255, 255, 255, 1)' }}>
-                                                <path d="M5 21h14a2 2 0 0 0 2-2V8a1 1 0 0 0-.29-.71l-4-4A1 1 0 0 0 16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2zm10-2H9v-5h6zM13 7h-2V5h2zM5 5h2v4h8V5h.59L19 8.41V19h-2v-5a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v5H5z"></path>
-                                            </svg>
+                                            <span>💾</span>
                                             <span>{modalMode === 'create' ? 'Guardar' : 'Actualizar'}</span>
                                         </>
                                     )}
                                 </button>
                             </div>
                         </form>
-                    </div>
-                </div>,
-                document.body
-            )}
+            </Modal>
         </div>
     );
 }

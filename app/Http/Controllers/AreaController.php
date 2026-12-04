@@ -42,6 +42,7 @@ class AreaController extends Controller
                 'status' => 200,
                 'data' => [
                     'areas' => $areas,
+                    'all_areas' => $todasLasAreas,
                     'permissions' => [
                         'can_create' => Gate::allows('area_create'),
                         'can_edit' => Gate::allows('area_edit'),

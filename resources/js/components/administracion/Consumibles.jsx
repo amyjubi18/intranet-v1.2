@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import Pagination from '../ui/Pagination';
 
 export default function Consumibles() {
     const [cartuchos, setCartuchos] = useState([]);
@@ -353,37 +354,16 @@ export default function Consumibles() {
                 </div>
 
                 {/* Paginación */}
-                {pagination.total > 0 && (
-                    <div className="px-5 py-4 bg-slate-50/50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
-                        <div className="text-xs text-slate-500">
-                            Mostrando <span className="font-semibold text-slate-800">{pagination.from || 0}</span> a{' '}
-                            <span className="font-semibold text-slate-800">{pagination.to || 0}</span> de{' '}
-                            <span className="font-semibold text-slate-800">{pagination.total}</span> consumibles
-                        </div>
-
-                        <div className="flex items-center gap-1">
-                            <button
-                                type="button"
-                                disabled={pagination.current_page <= 1 || loading}
-                                onClick={() => fetchConsumibles(pagination.current_page - 1)}
-                                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                            >
-                                Anterior
-                            </button>
-                            <span className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 rounded-lg">
-                                {pagination.current_page} / {pagination.last_page}
-                            </span>
-                            <button
-                                type="button"
-                                disabled={pagination.current_page >= pagination.last_page || loading}
-                                onClick={() => fetchConsumibles(pagination.current_page + 1)}
-                                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                            >
-                                Siguiente
-                            </button>
-                        </div>
-                    </div>
-                )}
+                <div className="px-5 py-4 bg-slate-50/50 border-t border-slate-200">
+                    <Pagination
+                        pagination={pagination}
+                        itemCount={cartuchos.length}
+                        itemLabel="consumible(s)"
+                        onPageChange={fetchConsumibles}
+                        loading={loading}
+                        className="mt-0"
+                    />
+                </div>
             </div>
 
             {/* Modal de Detalle */}

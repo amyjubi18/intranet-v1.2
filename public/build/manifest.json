@@ -1,6 +1,6 @@
 {
   "node_modules/html5-qrcode/esm/index.js": {
-    "file": "assets/index-j7OdYZFv.js",
+    "file": "assets/index-COnVbne9.js",
     "name": "index",
     "src": "node_modules/html5-qrcode/esm/index.js",
     "isDynamicEntry": true,
@@ -9,7 +9,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-B9vA7OWH.css",
+    "file": "assets/app-4JKAOx2a.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -18,7 +18,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-CPpyamQ-.js",
+    "file": "assets/app-Bnu0ZQef.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

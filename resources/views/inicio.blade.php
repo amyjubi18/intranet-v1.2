@@ -1283,12 +1283,15 @@
                 let daysText = '';
                 let daysClass = '';
 
-                if (birthday.has_today) {
+                const isToday = Boolean(birthday.has_today);
+                const currentDay = new Date().getDate();
+
+                if (isToday) {
                     daysText = '¡Hoy es su cumpleaños! 🎉';
-                    daysClass = 'text-green-600';
-                } else if (birthday.days_until === 0) {
-                    daysText = '¡Hoy es su cumpleaños! 🎉';
-                    daysClass = 'text-green-600';
+                    daysClass = 'text-green-600 font-bold';
+                } else if (birthday.birthday_day < currentDay) {
+                    daysText = 'Ya cumplió años este mes 🎂';
+                    daysClass = 'text-slate-400';
                 } else if (birthday.days_until === 1) {
                     daysText = '¡Mañana cumple años!';
                     daysClass = 'text-green-500';
@@ -1303,8 +1306,6 @@
                     daysClass = 'text-purple-400';
                 }
 
-                const isToday = birthday.has_today;
-
                 return `
                     <div class="birthday-card ${isToday ? 'is-today' : ''}">
                         <div class="birthday-avatar">${birthday.initials}</div>
@@ -1313,7 +1314,7 @@
                             <p class="text-sm text-slate-400">${birthday.departamento}</p>
                             <p class="text-xs ${daysClass} font-semibold">${birthday.birthday_date} - ${daysText}</p>
                         </div>
-                        <button class="btn btn-secondary text-sm" onclick="sendWishes(${birthday.id}, '${birthday.fullname.replace(/'/g, "\\'")}')">❤️ Felicitar</button>
+                        ${isToday ? `<button class="btn btn-secondary text-sm" onclick="sendWishes(${birthday.id}, '${birthday.fullname.replace(/'/g, "\\'")}')">❤️ Felicitar</button>` : ''}
                     </div>
                 `;
             }).join('');

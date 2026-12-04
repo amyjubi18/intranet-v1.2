@@ -3,168 +3,10 @@ import { createPortal } from 'react-dom';
 import Swal from 'sweetalert2';
 import JsBarcode from 'jsbarcode';
 import { downloadWithProgress } from '../../utils/downloadWithProgress';
+import Pagination from '../ui/Pagination';
 import CameraScannerModal from '../ui/CameraScannerModal';
-
-/**
- * Selector buscable interactivo con autocompletado y diseño Tailwind
- */
-function SearchableSelect({
-    label,
-    options = [],
-    value,
-    onChange,
-    placeholder = 'Seleccionar...',
-    allLabel = 'Todos',
-    icon = '📋'
-}) {
-    const [isOpen, setIsOpen] = useState(false);
-    const [search, setSearch] = useState('');
-    const containerRef = useRef(null);
-
-    useEffect(() => {
-        function handleClickOutside(event) {
-            if (containerRef.current && !containerRef.current.contains(event.target)) {
-                setIsOpen(false);
-            }
-        }
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
-
-    // Elevar el contenedor padre inmediato para que el dropdown flote por encima de los demás campos y fechas
-    useEffect(() => {
-        if (containerRef.current && containerRef.current.parentElement) {
-            if (isOpen) {
-                containerRef.current.parentElement.style.zIndex = '99';
-                containerRef.current.parentElement.style.position = 'relative';
-            } else {
-                containerRef.current.parentElement.style.zIndex = '';
-            }
-        }
-    }, [isOpen]);
-
-    const filtered = useMemo(() => {
-        if (!search.trim()) return options;
-        const q = search.toLowerCase();
-        return options.filter(opt => {
-            const labelStr = (opt.label || opt.name || opt.text || String(opt.id || '')).toLowerCase();
-            return labelStr.includes(q);
-        });
-    }, [options, search]);
-
-    const selectedOption = options.find(opt => String(opt.id) === String(value));
-
-    return (
-        <div className={`relative w-full ${isOpen ? 'z-[99]' : 'z-20'}`} ref={containerRef}>
-            {label && (
-                <label className="block text-xs font-semibold text-blue-900 mb-1">
-                    {label}
-                </label>
-            )}
-            <button
-                type="button"
-                onClick={() => setIsOpen(!isOpen)}
-                className="select-spring-trigger w-full flex items-center justify-between gap-2 px-3 py-2 bg-blue-100/70 hover:bg-blue-100 text-slate-800 text-xs font-semibold rounded-xl border border-white/20 transition-all text-left shadow-2xs focus:ring-2 focus:ring-blue-600 focus:outline-none"
-            >
-                <div className="flex items-center gap-1.5 truncate">
-                    <span className="text-xs opacity-70">{icon}</span>
-                    {selectedOption?.colorHex && (
-                        <span
-                            className="w-3 h-3 rounded-full border border-black/20 flex-shrink-0 shadow-inner"
-                            style={{ backgroundColor: selectedOption.colorHex }}
-                        />
-                    )}
-                    <span className="truncate">
-                        {selectedOption ? selectedOption.label : placeholder}
-                    </span>
-                </div>
-                <div className="flex items-center gap-1 flex-shrink-0">
-                    {value ? (
-                        <span
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onChange('');
-                            }}
-                            className="text-slate-400 hover:text-red-600 p-0.5 cursor-pointer font-bold text-xs"
-                            title="Quitar filtro"
-                        >
-                            ✕
-                        </span>
-                    ) : null}
-                    <span className={`text-[10px] text-slate-500 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}>▼</span>
-                </div>
-            </button>
-
-            {isOpen && (
-                <div className="select-spring-menu absolute z-[100] left-0 mt-1 w-full min-w-[240px] bg-white border border-slate-200 rounded-2xl shadow-2xl p-2.5 ring-1 ring-black/5">
-                    <div className="relative mb-2">
-                        <input
-                            type="text"
-                            autoFocus
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Buscar en la lista..."
-                            className="w-full pl-7 pr-3 py-1.5 text-xs bg-slate-50 rounded-xl border border-slate-200 focus:border-blue-500 focus:bg-white focus:outline-none transition-all"
-                        />
-                        <span className="absolute left-2.5 top-1.5 text-xs text-slate-400">🔍</span>
-                    </div>
-
-                    <div className="max-h-48 overflow-y-auto space-y-1 text-xs pr-0.5">
-                        <div
-                            onClick={() => {
-                                onChange('');
-                                setIsOpen(false);
-                                setSearch('');
-                            }}
-                            className={`select-spring-item px-3 py-2 rounded-xl cursor-pointer font-medium transition-all ${
-                                !value ? 'bg-blue-900 text-white font-bold shadow-xs' : 'text-slate-600 hover:bg-blue-50'
-                            }`}
-                        >
-                            {allLabel}
-                        </div>
-
-                        {filtered.length === 0 ? (
-                            <div className="px-3 py-2 text-center text-xs text-slate-400">
-                                Sin coincidencias
-                            </div>
-                        ) : (
-                            filtered.map((opt, idx) => {
-                                const isSelected = String(opt.id) === String(value);
-                                return (
-                                    <div
-                                        key={opt.id}
-                                        onClick={() => {
-                                            onChange(opt.id);
-                                            setIsOpen(false);
-                                            setSearch('');
-                                        }}
-                                        style={{ animationDelay: `${Math.min((idx + 1) * 35, 300)}ms` }}
-                                        className={`select-spring-item px-3 py-2 rounded-xl cursor-pointer transition-all truncate flex items-center justify-between ${
-                                            isSelected
-                                                ? 'bg-blue-900 text-white font-bold shadow-xs'
-                                                : 'text-slate-700 hover:bg-blue-50 hover:text-blue-900'
-                                        }`}
-                                    >
-                                        <div className="flex items-center gap-1.5 truncate">
-                                            {opt.colorHex && (
-                                                <span
-                                                    className="w-3 h-3 rounded-full border border-black/20 flex-shrink-0 shadow-inner"
-                                                    style={{ backgroundColor: opt.colorHex }}
-                                                />
-                                            )}
-                                            <span className="truncate">{opt.label}</span>
-                                        </div>
-                                        {isSelected && <span className="ml-1 text-xs font-bold text-white">✓</span>}
-                                    </div>
-                                );
-                            })
-                        )}
-                    </div>
-                </div>
-            )}
-        </div>
-    );
-}
+import SearchableSelect from '../ui/SearchableSelect';
+import Modal from '../ui/Modal';
 
 const PRESET_COLORS = [
     { name: 'NEGRO', hex: '#000000' },
@@ -1654,15 +1496,9 @@ export default function BienesPublicos() {
                             </div>
                         </div>
 
-                        {/* Panel desplegable animado tipo acordeón con CSS Grid auto-height */}
-                        <div
-                            className={`grid transition-all duration-500 ease-in-out ${
-                                showAdvancedFilters
-                                    ? 'grid-rows-[1fr] opacity-100 mt-3 visible'
-                                    : 'grid-rows-[0fr] opacity-0 invisible mt-0 pointer-events-none'
-                            }`}
-                        >
-                            <div className={`${showAdvancedFilters ? 'overflow-visible' : 'overflow-hidden'} transition-all duration-300`}>
+                        {/* Panel desplegable animado tipo acordeón con renderizado condicional para garantizar que inicie cerrado */}
+                        {showAdvancedFilters && (
+                            <div className="pt-2 animate-fadeIn overflow-visible">
                                 <div className="p-5 bg-gradient-to-br from-blue-50/70 to-slate-50/90 rounded-2xl border border-blue-100 shadow-md relative z-40 overflow-visible">
                                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-20 overflow-visible">
                                         {/* Unidad Administrativa */}
@@ -1832,7 +1668,7 @@ export default function BienesPublicos() {
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        )}
                     </div>
                 </div>
             </div>
@@ -2030,31 +1866,15 @@ export default function BienesPublicos() {
                 )}
 
                 {/* Paginación */}
-                {pagination.last_page > 1 && (
-                    <div className="px-6 mt-8">
-                        <div className="bg-white border border-white/20 backdrop-blur-md rounded-2xl p-4 flex items-center justify-between">
-                            <button
-                                type="button"
-                                onClick={() => fetchBienes(pagination.current_page - 1)}
-                                disabled={pagination.current_page <= 1}
-                                className="px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                            >
-                                Anterior
-                            </button>
-                            <span className="text-xs font-bold text-blue-900 px-3">
-                                Página {pagination.current_page} de {pagination.last_page} ({pagination.total} registros)
-                            </span>
-                            <button
-                                type="button"
-                                onClick={() => fetchBienes(pagination.current_page + 1)}
-                                disabled={pagination.current_page >= pagination.last_page}
-                                className="px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                            >
-                                Siguiente
-                            </button>
-                        </div>
-                    </div>
-                )}
+                <div className="px-6">
+                    <Pagination
+                        pagination={pagination}
+                        itemCount={bienes.length}
+                        itemLabel="bien(es)"
+                        onPageChange={fetchBienes}
+                        loading={loading}
+                    />
+                </div>
             </div>
 
             {/* Modal de Código QR / Barras Ampliado */}
@@ -2126,51 +1946,20 @@ export default function BienesPublicos() {
                 </div>,
                 document.body
             )}
-            {/* Modal de Crear / Editar Bien Público */}
-            {modalOpen && createPortal(
-                <div
-                    className="fixed inset-0 z-[99999999] flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-md overflow-y-auto animate-modal-backdrop"
-                    style={{
-                        position: 'fixed',
-                        inset: 0,
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        width: '100%',
-                        height: '100%',
-                        zIndex: 99999999,
-                        backgroundColor: 'rgba(15, 23, 42, 0.65)',
-                        backdropFilter: 'blur(8px)',
-                        WebkitBackdropFilter: 'blur(8px)'
-                    }}
-                >
-                    <div className="bg-white border border-white/20 backdrop-blur-md rounded-2xl shadow-2xl max-w-4xl w-full my-8 p-6 sm:p-8 max-h-[92vh] overflow-y-auto animate-modal-expand">
-                        {/* Cabecera del modal */}
-                        <div className="flex items-center justify-between pb-4 mb-6 border-b border-slate-200">
-                            <div>
-                                <h3 className="text-2xl font-bold text-slate-800">
-                                    {modalMode === 'create' ? 'Registrar Bien Público' : 'Editar Bien Público'}
-                                </h3>
-                                <p className="text-xs text-slate-500 mt-0.5">
-                                    {modalMode === 'create'
-                                        ? 'Completa los datos para registrar un nuevo bien en el sistema'
-                                        : `Actualizar información del bien (N° Interno: ${formData.n_interno_bien || selectedBien?.id})`}
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={handleCloseModal}
-                                disabled={submitting}
-                                className="modal-close-btn"
-                                title="Cerrar modal"
-                            >
-                                ✕
-                            </button>
-                        </div>
-
-                        {/* Formulario */}
-                        <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Modal de Crear / Editar Bien Público (Diseño Unificado) */}
+            <Modal
+                isOpen={modalOpen}
+                onClose={handleCloseModal}
+                title={modalMode === 'create' ? 'Registrar Bien Público' : 'Editar Bien Público'}
+                subtitle={
+                    modalMode === 'create'
+                        ? 'Completa los datos para registrar un nuevo bien en el sistema'
+                        : `Actualizar información del bien (N° Interno: ${formData.n_interno_bien || selectedBien?.id})`
+                }
+                maxWidth="max-w-4xl"
+                disabled={submitting}
+            >
+                        <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-5">
                             {/* Datalists auxiliares para autocompletado */}
                             <datalist id="descripciones-list">
                                 {(catalogs.descripciones || []).map((d, i) => (
@@ -2224,74 +2013,71 @@ export default function BienesPublicos() {
                             {/* Fila 2: Unidad Administrativa y Usuario Administrativo */}
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
-                                    <label className="block mb-1 text-sm font-semibold text-slate-800">
-                                        Unidad Administrativa: <span className="text-red-500">*</span>
-                                    </label>
-                                    <select
-                                        value={formData.unidad_administrativa_id}
-                                        onChange={(e) => handleUnidadChange(e.target.value)}
-                                        className="w-full px-3.5 py-2.5 bg-blue-100 border-none rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                                    <SearchableSelect
+                                        label="🏛️ Unidad Administrativa"
+                                        icon="🏛️"
                                         required
+                                        allLabel={null}
+                                        placeholder="Seleccione Unidad Administrativa..."
+                                        options={(catalogs.unidad_administrativas || []).map((u) => ({
+                                            id: u.id,
+                                            label: u.name || u.unidad_administrativa
+                                        }))}
+                                        value={formData.unidad_administrativa_id}
+                                        onChange={(val) => handleUnidadChange(val)}
+                                        error={formErrors.unidad_administrativa_id?.[0]}
                                         disabled={submitting}
-                                    >
-                                        <option value="">Seleccione Unidad Administrativa</option>
-                                        {(catalogs.unidad_administrativas || []).map((u) => (
-                                            <option key={u.id} value={u.id}>{u.name || u.unidad_administrativa}</option>
-                                        ))}
-                                    </select>
-                                    {formErrors.unidad_administrativa_id && <p className="mt-1 text-xs text-red-500 font-semibold">{formErrors.unidad_administrativa_id[0]}</p>}
+                                    />
                                 </div>
                                 <div>
-                                    <label className="block mb-1 text-sm font-semibold text-slate-800">
-                                        Usuario Administrativo: <span className="text-red-500">*</span>
-                                    </label>
-                                    <select
-                                        value={formData.usuario_administrativo_id}
-                                        onChange={(e) => handleUsuarioAdminChange(e.target.value)}
-                                        className="w-full px-3.5 py-2.5 bg-blue-100 border-none rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:opacity-60"
+                                    <SearchableSelect
+                                        label="👔 Usuario Administrativo"
+                                        icon="👔"
                                         required
-                                        disabled={submitting || loadingUsuariosAdmin || !formData.unidad_administrativa_id}
-                                    >
-                                        <option value="">
-                                            {loadingUsuariosAdmin
+                                        allLabel={null}
+                                        placeholder={
+                                            loadingUsuariosAdmin
                                                 ? 'Cargando usuarios administrativos...'
                                                 : !formData.unidad_administrativa_id
                                                     ? 'Seleccione primero una Unidad Administrativa'
-                                                    : 'Seleccione Usuario Administrativo'}
-                                        </option>
-                                        {modalUsuariosAdministrativos.map((ua) => (
-                                            <option key={ua.id} value={ua.id}>{ua.usuario_administrativo || ua.name}</option>
-                                        ))}
-                                    </select>
-                                    {formErrors.usuario_administrativo_id && <p className="mt-1 text-xs text-red-500 font-semibold">{formErrors.usuario_administrativo_id[0]}</p>}
+                                                    : 'Seleccione Usuario Administrativo...'
+                                        }
+                                        options={modalUsuariosAdministrativos.map((ua) => ({
+                                            id: ua.id,
+                                            label: ua.usuario_administrativo || ua.name
+                                        }))}
+                                        value={formData.usuario_administrativo_id}
+                                        onChange={(val) => handleUsuarioAdminChange(val)}
+                                        error={formErrors.usuario_administrativo_id?.[0]}
+                                        disabled={submitting || loadingUsuariosAdmin || !formData.unidad_administrativa_id}
+                                    />
                                 </div>
                             </div>
 
                             {/* Fila 3: Usuario de Uso y N° Interno del Bien */}
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
-                                    <label className="block mb-1 text-sm font-semibold text-slate-800">
-                                        Usuario de Uso: <span className="text-red-500">*</span>
-                                    </label>
-                                    <select
-                                        value={formData.usuario_de_uso_id}
-                                        onChange={(e) => handleFormChange('usuario_de_uso_id', e.target.value)}
-                                        className="w-full px-3.5 py-2.5 bg-blue-100 border-none rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:opacity-60"
+                                    <SearchableSelect
+                                        label="👤 Usuario de Uso"
+                                        icon="👤"
                                         required
-                                        disabled={submitting || loadingUsuariosUso || !formData.usuario_administrativo_id}
-                                    >
-                                        <option value="">
-                                            {loadingUsuariosUso
+                                        allLabel={null}
+                                        placeholder={
+                                            loadingUsuariosUso
                                                 ? 'Cargando usuarios de uso...'
                                                 : !formData.usuario_administrativo_id
                                                     ? 'Seleccione primero un Usuario Administrativo'
-                                                    : 'Seleccione Usuario de Uso'}
-                                        </option>
-                                        {modalUsuariosDeUso.map((uu) => (
-                                            <option key={uu.id} value={uu.id}>{uu.usuario_de_uso || uu.name}</option>
-                                        ))}
-                                    </select>
-                                    {formErrors.usuario_de_uso_id && <p className="mt-1 text-xs text-red-500 font-semibold">{formErrors.usuario_de_uso_id[0]}</p>}
+                                                    : 'Seleccione Usuario de Uso...'
+                                        }
+                                        options={modalUsuariosDeUso.map((uu) => ({
+                                            id: uu.id,
+                                            label: uu.usuario_de_uso || uu.name
+                                        }))}
+                                        value={formData.usuario_de_uso_id}
+                                        onChange={(val) => handleFormChange('usuario_de_uso_id', val)}
+                                        error={formErrors.usuario_de_uso_id?.[0]}
+                                        disabled={submitting || loadingUsuariosUso || !formData.usuario_administrativo_id}
+                                    />
                                 </div>
                                 <div>
                                     <div className="flex items-center justify-between mb-1">
@@ -2341,22 +2127,21 @@ export default function BienesPublicos() {
                                     {formErrors.descripcion && <p className="mt-1 text-xs text-red-500 font-semibold">{formErrors.descripcion[0]}</p>}
                                 </div>
                                 <div>
-                                    <label className="block mb-1 text-sm font-semibold text-slate-800">
-                                        Forma de Adquisición: <span className="text-red-500">*</span>
-                                    </label>
-                                    <select
-                                        value={formData.forma_adquisicion_id}
-                                        onChange={(e) => handleFormChange('forma_adquisicion_id', e.target.value)}
-                                        className="w-full px-3.5 py-2.5 bg-blue-100 border-none rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                                    <SearchableSelect
+                                        label="📑 Forma de Adquisición"
+                                        icon="📑"
                                         required
+                                        allLabel={null}
+                                        placeholder="Seleccione Forma de Adquisición..."
+                                        options={(catalogs.forma_adquisiciones || []).map((fa) => ({
+                                            id: fa.id,
+                                            label: fa.forma_adquisicion || fa.nombre
+                                        }))}
+                                        value={formData.forma_adquisicion_id}
+                                        onChange={(val) => handleFormChange('forma_adquisicion_id', val)}
+                                        error={formErrors.forma_adquisicion_id?.[0]}
                                         disabled={submitting}
-                                    >
-                                        <option value="">Seleccione Forma de Adquisición</option>
-                                        {(catalogs.forma_adquisiciones || []).map((fa) => (
-                                            <option key={fa.id} value={fa.id}>{fa.forma_adquisicion || fa.nombre}</option>
-                                        ))}
-                                    </select>
-                                    {formErrors.forma_adquisicion_id && <p className="mt-1 text-xs text-red-500 font-semibold">{formErrors.forma_adquisicion_id[0]}</p>}
+                                    />
                                 </div>
                             </div>
 
@@ -2394,60 +2179,59 @@ export default function BienesPublicos() {
                                     {formErrors.valor_factura && <p className="mt-1 text-xs text-red-500 font-semibold">{formErrors.valor_factura[0]}</p>}
                                 </div>
                                 <div>
-                                    <label className="block mb-1 text-sm font-semibold text-slate-800">
-                                        Moneda: <span className="text-red-500">*</span>
-                                    </label>
-                                    <select
-                                        value={formData.moneda}
-                                        onChange={(e) => handleFormChange('moneda', e.target.value)}
-                                        className="w-full px-3.5 py-2.5 bg-blue-100 border-none rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                                    <SearchableSelect
+                                        label="💵 Moneda"
+                                        icon="💵"
                                         required
+                                        allLabel={null}
+                                        placeholder="Seleccione Moneda..."
+                                        options={[
+                                            { id: 'Bs.', label: 'Bolívar (Bs.)', badge: 'VES' },
+                                            { id: 'USD', label: 'Dólar (USD)', badge: 'USD' }
+                                        ]}
+                                        value={formData.moneda}
+                                        onChange={(val) => handleFormChange('moneda', val)}
+                                        error={formErrors.moneda?.[0]}
                                         disabled={submitting}
-                                    >
-                                        <option value="Bs.">Bolívar (Bs.)</option>
-                                        <option value="USD">Dólar (USD)</option>
-                                    </select>
-                                    {formErrors.moneda && <p className="mt-1 text-xs text-red-500 font-semibold">{formErrors.moneda[0]}</p>}
+                                    />
                                 </div>
                             </div>
 
                             {/* Fila 6: Estado del Uso y Condición Física */}
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
-                                    <label className="block mb-1 text-sm font-semibold text-slate-800">
-                                        Estado del Uso: <span className="text-red-500">*</span>
-                                    </label>
-                                    <select
-                                        value={formData.estado_del_uso_id}
-                                        onChange={(e) => handleFormChange('estado_del_uso_id', e.target.value)}
-                                        className="w-full px-3.5 py-2.5 bg-blue-100 border-none rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                                    <SearchableSelect
+                                        label="⚙️ Estado del Uso"
+                                        icon="⚙️"
                                         required
+                                        allLabel={null}
+                                        placeholder="Seleccione Estado..."
+                                        options={(catalogs.estado_del_usos || []).map((eu) => ({
+                                            id: eu.id,
+                                            label: eu.estado_del_uso || eu.nombre
+                                        }))}
+                                        value={formData.estado_del_uso_id}
+                                        onChange={(val) => handleFormChange('estado_del_uso_id', val)}
+                                        error={formErrors.estado_del_uso_id?.[0]}
                                         disabled={submitting}
-                                    >
-                                        <option value="">Seleccione Estado</option>
-                                        {(catalogs.estado_del_usos || []).map((eu) => (
-                                            <option key={eu.id} value={eu.id}>{eu.estado_del_uso || eu.nombre}</option>
-                                        ))}
-                                    </select>
-                                    {formErrors.estado_del_uso_id && <p className="mt-1 text-xs text-red-500 font-semibold">{formErrors.estado_del_uso_id[0]}</p>}
+                                    />
                                 </div>
                                 <div>
-                                    <label className="block mb-1 text-sm font-semibold text-slate-800">
-                                        Condición Física: <span className="text-red-500">*</span>
-                                    </label>
-                                    <select
-                                        value={formData.condicion_id}
-                                        onChange={(e) => handleFormChange('condicion_id', e.target.value)}
-                                        className="w-full px-3.5 py-2.5 bg-blue-100 border-none rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                                    <SearchableSelect
+                                        label="🔍 Condición Física"
+                                        icon="🔍"
                                         required
+                                        allLabel={null}
+                                        placeholder="Seleccione Condición..."
+                                        options={(catalogs.condiciones || []).map((c) => ({
+                                            id: c.id,
+                                            label: c.condicion || c.nombre
+                                        }))}
+                                        value={formData.condicion_id}
+                                        onChange={(val) => handleFormChange('condicion_id', val)}
+                                        error={formErrors.condicion_id?.[0]}
                                         disabled={submitting}
-                                    >
-                                        <option value="">Seleccione Condición</option>
-                                        {(catalogs.condiciones || []).map((c) => (
-                                            <option key={c.id} value={c.id}>{c.condicion || c.nombre}</option>
-                                        ))}
-                                    </select>
-                                    {formErrors.condicion_id && <p className="mt-1 text-xs text-red-500 font-semibold">{formErrors.condicion_id[0]}</p>}
+                                    />
                                 </div>
                             </div>
 
@@ -2547,28 +2331,23 @@ export default function BienesPublicos() {
                                         </div>
                                     </div>
 
-                                    {/* Select desplegable sincronizado */}
-                                    <select
-                                        value={formData.color_id}
-                                        onChange={(e) => {
-                                            if (e.target.value === '__NEW__') {
-                                                handleOpenQuickColorModal();
-                                            } else {
-                                                handleFormChange('color_id', e.target.value);
-                                            }
-                                        }}
-                                        className="w-full px-3.5 py-2.5 bg-blue-100 border-none rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                                    {/* Select desplegable buscable sincronizado */}
+                                    <SearchableSelect
+                                        icon="🎨"
                                         required
+                                        allLabel={null}
+                                        placeholder="Seleccione Color..."
+                                        options={(catalogs.colors || []).map((col) => ({
+                                            id: col.id,
+                                            label: `${col.color || col.nombre}${col.codigo_hex ? ` (${col.codigo_hex})` : ''}`,
+                                            colorHex: col.codigo_hex || '#cccccc'
+                                        }))}
+                                        value={formData.color_id}
+                                        onChange={(val) => handleFormChange('color_id', val)}
+                                        onAddNew={handleOpenQuickColorModal}
+                                        addNewLabel="➕ Añadir nuevo color..."
                                         disabled={submitting}
-                                    >
-                                        <option value="">Seleccione Color...</option>
-                                        {(catalogs.colors || []).map((col) => (
-                                            <option key={col.id} value={col.id}>
-                                                {col.color || col.nombre} {col.codigo_hex ? `(${col.codigo_hex})` : ''}
-                                            </option>
-                                        ))}
-                                        <option value="__NEW__">➕ Añadir nuevo color...</option>
-                                    </select>
+                                    />
 
                                     {/* Muestra visual del color seleccionado */}
                                     {(() => {
@@ -2824,108 +2603,63 @@ export default function BienesPublicos() {
                                 </div>
                             </div>
 
-                            {/* Botones de acción inferiores (Diseño exacto de create de bienes_publicos) */}
-                            <div className="flex items-center justify-between gap-4 pt-6 mt-6 border-t border-slate-200">
+                            {/* Botones de acción inferiores */}
+                            <div className="flex items-center justify-between gap-4 pt-5 mt-6 border-t border-slate-200">
                                 <button
                                     type="button"
                                     onClick={handleCloseModal}
                                     disabled={submitting}
-                                    className="btn-save inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-white transition-all duration-300 disabled:opacity-60 text-sm hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer shadow-md"
-                                    style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)'
-                                    }}
+                                    className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
                                 >
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" className="mr-1 fill-white" viewBox="0 0 24 24">
-                                        <path d="M11 7.05V4a1 1 0 0 0-1-1 1 1 0 0 0-.7.29l-7 7a1 1 0 0 0 0 1.42l7 7A1 1 0 0 0 11 18v-3.1h.85a10.89 10.89 0 0 1 8.36 3.72 1 1 0 0 0 1.11.35A1 1 0 0 0 22 18c0-9.12-8.08-10.68-11-10.95zm.85 5.83a14.74 14.74 0 0 0-2 .13A1 1 0 0 0 9 14v1.59L4.42 11 9 6.41V8a1 1 0 0 0 1 1c.91 0 8.11.2 9.67 6.43a13.07 13.07 0 0 0-7.82-2.55z"></path>
-                                    </svg>
-                                    <span>Regresar</span>
+                                    Regresar
                                 </button>
 
                                 <button
                                     type="submit"
                                     disabled={submitting}
-                                    className="btn-save inline-flex items-center justify-center gap-2 px-8 py-3 text-sm font-bold text-white rounded-xl shadow-md transition-all duration-300 disabled:opacity-50 hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer"
+                                    className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white transition-all duration-300 shadow-md hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer flex items-center gap-2 disabled:opacity-50"
                                     style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)'
+                                        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
                                     }}
                                 >
                                     {submitting ? (
                                         <>
-                                            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                                             <span>Guardando...</span>
                                         </>
                                     ) : (
                                         <>
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" className="mr-1" viewBox="0 0 24 24" style={{ fill: 'rgba(255, 255, 255, 1)' }}>
-                                                <path d="M5 21h14a2 2 0 0 0 2-2V8a1 1 0 0 0-.29-.71l-4-4A1 1 0 0 0 16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2zm10-2H9v-5h6zM13 7h-2V5h2zM5 5h2v4h8V5h.59L19 8.41V19h-2v-5a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v5H5z"></path>
-                                            </svg>
+                                            <span>💾</span>
                                             <span>{modalMode === 'create' ? 'Guardar Bien' : 'Actualizar Bien'}</span>
                                         </>
                                     )}
                                 </button>
                             </div>
                         </form>
-                    </div>
-                </div>,
-                document.body
-            )}
+            </Modal>
 
-            {/* SUB-MODAL RÁPIDO PARA CREAR NUEVO COLOR (Z-INDEX SUPERIOR Z-[70]) */}
-            {quickColorModalOpen && createPortal(
-                <div
-                    className="fixed inset-0 z-[99999999] flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-md overflow-y-auto animate-modal-backdrop"
-                    style={{
-                        position: 'fixed',
-                        inset: 0,
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        width: '100%',
-                        height: '100%',
-                        zIndex: 99999999,
-                        backgroundColor: 'rgba(15, 23, 42, 0.65)',
-                        backdropFilter: 'blur(8px)',
-                        WebkitBackdropFilter: 'blur(8px)'
-                    }}
-                >
-                    <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 transition-all animate-modal-expand">
-                        {/* Cabecera del sub-modal */}
-                        <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
+            {/* SUB-MODAL RÁPIDO PARA CREAR NUEVO COLOR */}
+            <Modal
+                isOpen={quickColorModalOpen}
+                onClose={() => setQuickColorModalOpen(false)}
+                title="Nuevo Color"
+                subtitle="Crea un color y se seleccionará automáticamente en el bien"
+                maxWidth="max-w-md"
+                disabled={quickColorSubmitting}
+                zIndex={100000000}
+            >
+                        <form onSubmit={handleQuickColorSubmit} className="p-6 space-y-4">
                             <div>
-                                <h4 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                                    <span>🎨</span>
-                                    <span>Nuevo Color</span>
-                                </h4>
-                                <p className="text-xs text-slate-500 mt-0.5">
-                                    Crea un color y se seleccionará automáticamente en el bien
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setQuickColorModalOpen(false)}
-                                disabled={quickColorSubmitting}
-                                className="modal-close-btn"
-                                title="Cerrar modal"
-                            >
-                                ✕
-                            </button>
-                        </div>
-
-                        {/* Formulario de nuevo color */}
-                        <form onSubmit={handleQuickColorSubmit} className="space-y-4">
-                            <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                                    Nombre del Color: <span className="text-red-500">*</span>
+                                <label className="block text-xs font-bold text-blue-900 uppercase tracking-wide mb-1.5">
+                                    🎨 Nombre del Color <span className="text-red-500">*</span>
                                 </label>
                                 <input
                                     type="text"
                                     value={quickColorName}
                                     onChange={(e) => setQuickColorName(e.target.value.toUpperCase())}
                                     placeholder="Ej: AZUL REY, VERDE OLIVA, DORADO..."
-                                    className="w-full bg-blue-100 border-none rounded-xl px-4 py-2 text-sm font-medium text-slate-900 focus:ring-2 focus:ring-blue-600 uppercase"
+                                    className="w-full bg-[#f0f5ff] border border-blue-200/60 rounded-xl px-4 py-2 text-sm font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 uppercase"
                                     autoFocus
                                     required
                                     disabled={quickColorSubmitting}
@@ -3014,26 +2748,22 @@ export default function BienesPublicos() {
                             )}
 
                             {/* Botones de Acción */}
-                            <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                            <div className="flex items-center justify-between gap-3 pt-4 border-t border-slate-200">
                                 <button
                                     type="button"
                                     onClick={() => setQuickColorModalOpen(false)}
                                     disabled={quickColorSubmitting}
-                                    className="btn-save inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-white rounded-xl shadow-xs transition-all duration-300 disabled:opacity-50 hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer"
-                                    style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)'
-                                    }}
+                                    className="px-5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
                                 >
-                                    <span>Cancelar</span>
+                                    Regresar
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={quickColorSubmitting}
-                                    className="btn-save inline-flex items-center justify-center gap-1.5 px-5 py-2 text-xs font-bold text-white rounded-xl shadow-xs transition-all duration-300 disabled:opacity-50 hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer"
+                                    className="px-5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-white transition-all duration-300 shadow-md hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                                     style={{
-                                        background: 'linear-gradient(135deg, #14368b 0%, #4f46e5 100%)',
-                                        boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)'
+                                        background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
                                     }}
                                 >
                                     {quickColorSubmitting ? (
@@ -3050,10 +2780,7 @@ export default function BienesPublicos() {
                                 </button>
                             </div>
                         </form>
-                    </div>
-                </div>,
-                document.body
-            )}
+            </Modal>
 
             {/* Modal de Escaneo en Vivo con Cámara */}
             <CameraScannerModal
